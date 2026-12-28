@@ -1,11 +1,11 @@
 #!/bin/bash
 # Builds the installable app. Needs a JDK, Ubuntu's aapt, dalvik-exchange, zipalign and apksigner, and two android-all jars in lib/ (see README.md).
-# usage: build.sh <web timer folder with index.html and fonts/> <keystore> <password file> <out.apk>
+# usage: build.sh <page folder with index.html and fonts/> <keystore> <password file> <out.apk>
 set -euo pipefail
 cd "$(dirname "$0")"; WEB=$1 KEY=$2 PASS=$3 APK=$4
 python3 pack.py
 python3 - "$WEB" assets/index.html <<'P'
-# The page is the web timer itself, with the two font files put inside it.
+# The page, with the two font files put inside it.
 import base64,json,re,sys
 web,out=sys.argv[1:];s=open(web+'/index.html',encoding='utf-8').read()
 s,n=re.subn(r'<link rel="preload"[^>]*>\n?','',s);assert n==1

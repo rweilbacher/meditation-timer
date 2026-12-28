@@ -30,7 +30,7 @@ import android.widget.FrameLayout;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** The screen: the same page as the web timer, from inside the app. The sound and the files are handled natively. */
+/** The screen: shows the page in web/ from inside the app. The sound and the files are handled natively. */
 public class MainActivity extends Activity {
     static final int EXPORT = 1, IMPORT = 2, CHOOSE = 3;
     private WebView web;

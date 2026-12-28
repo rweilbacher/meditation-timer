@@ -5,7 +5,7 @@ const SR = 24000;                       // same rate as the timer's bell files
 const RATIO = [1, 2.72, 5.05, 7.9, 11.2];     // pitches of the bowl's tones, as multiples of the lowest
 const FADE = [19, 12, 6.5, 3.2, 1.6].map(d => d / 19); // how long each rings, relative to the lowest
 
-// The bowl that is in the meditation timer (bells2.py, 'bowl').
+// The bowl of the first meditation timer.
 const TIMER = { pitch: 222, ring: 19, bright: 0, highs: 1, spread: 1, shimmer: .49, depth: .2,
   attack: 7, tap: .0175, mallet: 1800, room: .16, size: 1.8, levels: [1, .62, .24, .09, .035] };
 
