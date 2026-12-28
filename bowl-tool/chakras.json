@@ -1,0 +1,210 @@
+[
+ {
+  "name": "Root",
+  "file": "root.mp3",
+  "pitch": 130.8,
+  "recipe": {
+   "attack": 10.05,
+   "bright": -1.38,
+   "depth": 0.198,
+   "highs": 1.004,
+   "levels": [
+    1,
+    0.62,
+    0.24,
+    0.09,
+    0.035
+   ],
+   "mallet": 1324,
+   "pitch": 130.8,
+   "ring": 12.24,
+   "room": 0.07788,
+   "shimmer": 0.49,
+   "size": 1.331,
+   "spread": 0.996,
+   "tap": 0.008112
+  }
+ },
+ {
+  "name": "Om",
+  "file": "om.mp3",
+  "pitch": 136.1,
+  "recipe": {
+   "attack": 10.05,
+   "bright": -1.38,
+   "depth": 0.198,
+   "highs": 1.004,
+   "levels": [
+    1,
+    0.62,
+    0.24,
+    0.09,
+    0.035
+   ],
+   "mallet": 1324,
+   "pitch": 136.1,
+   "ring": 12.24,
+   "room": 0.07788,
+   "shimmer": 0.49,
+   "size": 1.331,
+   "spread": 0.996,
+   "tap": 0.008112
+  }
+ },
+ {
+  "name": "Sacral",
+  "file": "sacral.mp3",
+  "pitch": 146.8,
+  "recipe": {
+   "attack": 9.317,
+   "bright": -1.38,
+   "depth": 0.198,
+   "highs": 1.004,
+   "levels": [
+    1,
+    0.62,
+    0.24,
+    0.09,
+    0.035
+   ],
+   "mallet": 1428,
+   "pitch": 146.8,
+   "ring": 11.35,
+   "room": 0.07788,
+   "shimmer": 0.5285,
+   "size": 1.331,
+   "spread": 0.996,
+   "tap": 0.008112
+  }
+ },
+ {
+  "name": "Solar plexus",
+  "file": "solar-plexus.mp3",
+  "pitch": 164.8,
+  "recipe": {
+   "attack": 8.3,
+   "bright": -1.38,
+   "depth": 0.198,
+   "highs": 1.004,
+   "levels": [
+    1,
+    0.62,
+    0.24,
+    0.09,
+    0.035
+   ],
+   "mallet": 1603,
+   "pitch": 164.8,
+   "ring": 10.11,
+   "room": 0.07788,
+   "shimmer": 0.5933,
+   "size": 1.331,
+   "spread": 0.996,
+   "tap": 0.008112
+  }
+ },
+ {
+  "name": "Heart",
+  "file": "heart.mp3",
+  "pitch": 174.6,
+  "recipe": {
+   "attack": 7.834,
+   "bright": -1.38,
+   "depth": 0.198,
+   "highs": 1.004,
+   "levels": [
+    1,
+    0.62,
+    0.24,
+    0.09,
+    0.035
+   ],
+   "mallet": 1699,
+   "pitch": 174.6,
+   "ring": 9.541,
+   "room": 0.07788,
+   "shimmer": 0.6286,
+   "size": 1.331,
+   "spread": 0.996,
+   "tap": 0.008112
+  }
+ },
+ {
+  "name": "Throat",
+  "file": "throat.mp3",
+  "pitch": 196,
+  "recipe": {
+   "attack": 6.979,
+   "bright": -1.38,
+   "depth": 0.198,
+   "highs": 1.004,
+   "levels": [
+    1,
+    0.62,
+    0.24,
+    0.09,
+    0.035
+   ],
+   "mallet": 1907,
+   "pitch": 196,
+   "ring": 8.499,
+   "room": 0.07788,
+   "shimmer": 0.7057,
+   "size": 1.331,
+   "spread": 0.996,
+   "tap": 0.008112
+  }
+ },
+ {
+  "name": "Third eye",
+  "file": "third-eye.mp3",
+  "pitch": 220,
+  "recipe": {
+   "attack": 6.217,
+   "bright": -1.38,
+   "depth": 0.198,
+   "highs": 1.004,
+   "levels": [
+    1,
+    0.62,
+    0.24,
+    0.09,
+    0.035
+   ],
+   "mallet": 2140,
+   "pitch": 220,
+   "ring": 7.572,
+   "room": 0.07788,
+   "shimmer": 0.7921,
+   "size": 1.331,
+   "spread": 0.996,
+   "tap": 0.008112
+  }
+ },
+ {
+  "name": "Crown",
+  "file": "crown.mp3",
+  "pitch": 246.9,
+  "recipe": {
+   "attack": 5.54,
+   "bright": -1.38,
+   "depth": 0.198,
+   "highs": 1.004,
+   "levels": [
+    1,
+    0.62,
+    0.24,
+    0.09,
+    0.035
+   ],
+   "mallet": 2402,
+   "pitch": 246.9,
+   "ring": 6.747,
+   "room": 0.07788,
+   "shimmer": 0.8889,
+   "size": 1.331,
+   "spread": 0.996,
+   "tap": 0.008112
+  }
+ }
+]

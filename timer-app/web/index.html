@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Meditation timer</title>
+<meta name="claude:search" content="A meditation timer that rings a bell at a fixed interval, over and over, until you finish. Rings until stopped, or for a set number of rounds with a final bell. Tap the large soft sage dial to start or pause, hold it to set the minutes on two wheels, pick saved presets beside it. Has eight singing bowl sounds, named after the chakras and Om, and keeps a history of sits. Also: interval timer, mindfulness bell, singing bowl timer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preload" href="fonts/alegreya-sans-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:AS;font-weight:300;font-display:swap;src:url(fonts/alegreya-sans-latin-300-normal.woff2) format("woff2")}
+@font-face{font-family:AS;font-weight:500;font-display:swap;src:url(fonts/alegreya-sans-latin-500-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;
+--bg:light-dark(#eef3f0,#14211f);--ink:light-dark(#25403d,#e3ede8);--soft:light-dark(#58706c,#9db5af);
+--line:light-dark(#d3dfda,#2a3d39);--sheet:light-dark(#fbfdfc,#1c2c29);
+--rim:light-dark(#6d9690,#48716b);--disc:light-dark(#4c7670,#335852);--well:light-dark(#446c67,#294a45);--on:#f5faf7;--on2:#d3e4de;
+--gold:light-dark(#d9ab6c,#dcb680);--acc:light-dark(#4c7670,#8fbab1);--pick:light-dark(#cbded7,#34544e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.45 AS,"Gill Sans",Calibri,system-ui,sans-serif;font-feature-settings:"lnum","tnum";overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+main{--d:min(64vw,46dvh,360px);--chip:54px;height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto auto;
+padding:env(safe-area-inset-top,0px) 0 max(14px,env(safe-area-inset-bottom,0px));user-select:none;-webkit-user-select:none}
+.stage{display:flex;align-items:center;justify-content:center;padding-top:clamp(44px,14dvh,120px)}
+.dial{position:relative;flex:none;width:var(--d);height:var(--d);touch-action:none;transition:transform .6s cubic-bezier(.3,.7,.2,1);-webkit-touch-callout:none}
+.dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;will-change:transform}
+.disc{fill:url(#g1);transition:r .25s}.well{fill:url(#g2)}
+.track{fill:none;stroke:var(--line);stroke-width:2.4}
+.prog{fill:none;stroke:var(--gold);stroke-width:2.4;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transform:rotate(-90deg);transform-origin:50% 50%}
+/* drawn at full size and shrunk, on its own layer, so the phone never has to redraw it while it grows */
+.wave{position:absolute;inset:-28%;border-radius:50%;border:3px solid var(--gold);opacity:0;transform:scale(.58);will-change:transform,opacity;pointer-events:none}
+#go{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;color:var(--on);display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none}
+#num{font-weight:300;font-size:calc(var(--d)*.36);line-height:.95;letter-spacing:-.02em}
+.run #num{font-size:calc(var(--d)*.27)}
+#unit{font-size:clamp(15px,calc(var(--d)*.066),21px);color:var(--on2)}
+#wheels{position:absolute;inset:0;border-radius:50%;overflow:hidden;color:var(--on);display:flex;justify-content:center;cursor:grab;touch-action:none;
+-webkit-mask:linear-gradient(#0000 10%,#000 38%,#000 62%,#0000 90%);mask:linear-gradient(#0000 10%,#000 38%,#000 62%,#0000 90%)}
+.wheel{position:relative;width:27%;height:100%;outline-offset:-8px;border-radius:12px}
+.wheel i{position:absolute;left:0;right:0;top:50%;height:1em;margin-top:-.5em;line-height:1;text-align:center;font-style:normal;font-weight:300;font-size:calc(var(--d)*.3)}
+.side{position:relative;flex:none;width:calc(var(--chip) + var(--sag));margin-left:calc(12px - var(--sag));--sag:calc(var(--d)*.2);height:100%;max-height:300px;pointer-events:none;touch-action:none;cursor:grab;transition:opacity .4s}
+.side.drag{cursor:grabbing}
+.side.drag button{cursor:inherit}
+#grip{position:absolute;inset:0 0 0 auto;width:var(--chip);pointer-events:auto}
+#pick{position:absolute;right:0;top:50%;width:var(--chip);height:var(--chip);margin-top:calc(var(--chip)/-2);border-radius:50%;background:var(--pick);transition:opacity .2s}
+#pick.off{opacity:0}
+#chips button{position:absolute;right:0;top:50%;width:var(--chip);height:var(--pitch,54px);margin-top:calc(var(--pitch,54px)/-2);font-size:23px;color:var(--soft);pointer-events:auto;touch-action:none;cursor:grab}
+#chips button[aria-pressed=true]{color:var(--ink)}
+.run .side{opacity:0;visibility:hidden}.run .side button{pointer-events:none}
+.run .dial{transform:translateX(calc((var(--chip) + 12px)/2))}
+.below{min-height:118px;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:4px 16px}
+.below p{margin:0;color:var(--soft);font-size:18px}
+#ending{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:32px;padding:4px}
+#ending div{width:188px;line-height:1.2}#ending b{display:block;font-weight:500;font-size:18px}#ending small{color:var(--soft);font-size:15px}
+#ending button{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:var(--pick)}
+#ending button:disabled{background:none;color:var(--soft);opacity:.45;cursor:default}
+#ending svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn{min-height:48px;padding:0 22px;border-radius:24px;border:1.5px solid var(--line);font-size:18px}
+.btn.main{background:var(--disc);border-color:var(--disc);color:var(--on)}
+nav{display:grid;grid-template-columns:1fr 1fr;max-width:520px;width:100%;margin:auto;padding:0 16px;transition:opacity .4s}
+nav button{min-height:58px;border-top:1.5px solid var(--line);text-align:left;line-height:1.2;padding:6px 4px}
+nav button+button{text-align:right}
+nav span{display:block;color:var(--soft);font-size:15px}
+.run nav{opacity:0;visibility:hidden}
+dialog{border:0;padding:0;color:var(--ink);background:var(--sheet);width:min(100%,520px);max-width:none;max-height:86dvh;margin:auto auto 0;border-radius:22px 22px 0 0;overflow:hidden}
+dialog[open]{display:flex;flex-direction:column;animation:up .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+dialog::backdrop{background:#0b1614a0}
+@media(min-width:700px) and (min-height:600px){dialog{margin:auto;border-radius:22px}}
+dialog header{display:flex;justify-content:space-between;align-items:center;padding:14px 12px 6px 22px}
+h2{margin:0;font-size:25px;font-weight:500}#bells h4:first-child{margin-top:4px}h4{margin:22px 0 0;font-size:16px;font-weight:500;color:var(--soft)}h3{margin:22px 0 2px;font-size:16px;font-weight:500;color:var(--soft)}
+.body{overflow-y:auto;overscroll-behavior:contain;padding:0 22px max(24px,env(safe-area-inset-bottom,0px))}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 20px}
+.stats b{display:block;font-weight:300;font-size:36px;line-height:1.1;white-space:nowrap}.stats span,.note{color:var(--soft);font-size:15px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;height:132px;border-bottom:1.5px solid var(--line)}
+.week div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:15px}
+.week i{width:22px;background:var(--acc);border-radius:4px 4px 0 0}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center;font-size:15px;color:var(--soft);padding-top:4px}
+.sit{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);min-height:54px}
+.sit b{font-weight:500;width:84px;flex:none}.sit span{flex:1;color:var(--soft);font-size:16px}
+.icon{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--soft)}
+.icon svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round}
+.opt{display:flex;align-items:center;gap:14px;min-height:72px;cursor:pointer;line-height:1.25}
+.opt span{flex:1}.opt small{display:block;color:var(--soft);font-size:15px;margin-top:2px}
+.opt input{appearance:none;width:50px;height:30px;margin:0;flex:none;border-radius:15px;border:2px solid var(--soft);cursor:pointer;background:radial-gradient(circle at 13px 50%,var(--soft) 8px,#0000 8.5px)}
+.opt small span{display:inline}.opt .btn{min-height:44px;padding:0 16px;font-size:16px}#data .opt{cursor:default;padding:8px 0}#data .row{margin-top:12px}
+#ringRow{padding:8px 0 6px}#ringRow label{display:block}#ringRow b{font-weight:500;color:var(--acc)}
+#ring{appearance:none;display:block;width:100%;height:48px;margin:0;background:none;cursor:pointer;touch-action:pan-y}
+#ring::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--acc) calc(14px + (100% - 28px)*var(--p)),var(--line) 0)}
+#ring::-webkit-slider-thumb{appearance:none;width:28px;height:28px;margin-top:-12px;border-radius:50%;background:var(--acc)}
+.opt.bell{min-height:54px;border-bottom:1px solid var(--line)}.opt.bell input{width:24px;height:24px;border-radius:50%;background:none}.opt.bell input:checked{border:7px solid var(--acc)}
+.opt input[type=checkbox]:checked{border-color:var(--acc);background:radial-gradient(circle at 33px 50%,var(--sheet) 8px,#0000 8.5px) var(--acc)}
+#toast{position:fixed;z-index:5;inset:auto 0 max(90px,env(safe-area-inset-bottom,0px));margin:0 auto;border:0;width:max-content;max-width:calc(100% - 32px);padding:4px 8px 4px 20px;border-radius:26px;background:var(--ink);color:var(--bg);display:none;align-items:center;gap:6px}
+#toast.top{inset:max(12px,env(safe-area-inset-top,0px)) 0 auto}#toast:popover-open{display:flex}#toast span{padding:9px 12px 9px 0}#toast button{min-height:44px;padding:0 14px;text-decoration:underline;text-underline-offset:4px}
+@media(max-height:500px){main{--d:min(40vw,58dvh)}.below{min-height:64px;grid-auto-flow:column}.stage{padding-top:28px}nav button{min-height:44px}nav span{display:inline;margin-right:8px}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+</style></head><body>
+<main id="app">
+<div class="stage">
+ <div class="dial" id="dial">
+  <div class="wave"></div><div class="wave"></div>
+  <svg viewBox="0 0 100 100" aria-hidden="true"><defs>
+   <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--rim)"/><stop offset="1" stop-color="var(--disc)"/></linearGradient>
+   <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--well)"/><stop offset="1" stop-color="var(--disc)"/></linearGradient></defs>
+   <circle class="track" cx="50" cy="50" r="48.6"/><circle class="prog" id="prog" cx="50" cy="50" r="48.6" pathLength="100"/>
+   <circle class="disc" cx="50" cy="50" r="44.5"/><circle class="well" cx="50" cy="50" r="40.5"/></svg>
+  <button id="go"><span id="num">10</span><span id="unit">minutes</span></button>
+  <div id="wheels" hidden>
+   <div class="wheel" role="spinbutton" tabindex="0" aria-label="Tens of minutes" aria-valuemin="0" aria-valuemax="9"></div>
+   <div class="wheel" role="spinbutton" tabindex="0" aria-label="Single minutes" aria-valuemin="0" aria-valuemax="9"></div>
+  </div>
+ </div>
+ <div class="side" id="side"><div id="grip"></div><div id="pick"></div><div id="chips" role="group" aria-label="Presets, in minutes. Slide up or down, or tap"></div></div>
+</div>
+<div class="below">
+ <p id="msg" hidden></p>
+ <div id="ending" role="group" aria-label="Ending"><button id="less" aria-label="One round fewer"><svg viewBox="0 0 18 18"><path d="M3 9h12"/></svg></button><div aria-live="polite"><b id="endTxt"></b><small id="endSub"></small></div><button id="more" aria-label="One round more"><svg viewBox="0 0 18 18"><path d="M3 9h12M9 3v12"/></svg></button></div>
+ <div class="row" id="editRow" hidden><button class="btn" id="saveBtn">Save as preset</button><button class="btn main" id="doneBtn">Done</button></div>
+ <div class="row" id="runRow" hidden><button class="btn" id="pauseBtn">Pause</button><button class="btn main" id="finBtn">Finish</button></div>
+</div>
+<nav><button id="histBtn"><span>History</span><b id="today" style="font-weight:500">Nothing yet today</b></button>
+<button id="setBtn"><span id="setHint" hidden>Access missing</span>Settings</button></nav>
+</main>
+
+<dialog id="hist" aria-labelledby="hh"><header><h2 id="hh">History</h2><button class="icon" data-close aria-label="Close"><svg viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15"/></svg></button></header>
+<div class="body"><div class="stats" id="stats"></div><div class="week" id="week"></div><div class="days" id="days"></div><div id="list"></div><p class="note" id="where"></p></div></dialog>
+
+<dialog id="settings" aria-labelledby="sh"><header><h2 id="sh">Settings</h2><button class="icon" data-close aria-label="Close"><svg viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15"/></svg></button></header>
+<div class="body"><h3 id="bh">Bell</h3><div id="ringRow" hidden><label for="ring">Ring for <b id="ringTxt"></b></label><input type="range" id="ring" min="3" max="20" step="1"></div><div id="bells" role="radiogroup" aria-labelledby="bh"></div><h3>Screen</h3><label class="opt"><span>Keep the screen on<small id="awakeNote">During a sit. Useful if the bell stops when your phone locks.</small></span><input type="checkbox" id="awake" role="switch"></label>
+<div id="data" hidden><h3>Keep running with the screen off</h3>
+<div class="opt"><span>Background use<small><span id="freeTxt"></span> <span id="hitTxt"></span></small></span><button class="btn" id="freeBtn">Allow</button></div><h3>Your sits</h3>
+<div class="opt"><span>Automatic backup<small>To Documents/Meditation timer on this phone, after every sit. <span id="bkDocs"></span></small></span></div>
+<div class="opt"><span>Second copy<small id="bkOwn"></small></span><button class="btn" id="ownOff">Stop</button><button class="btn" id="ownBtn">Choose</button></div>
+<div class="row"><button class="btn" id="expBtn">Export</button><button class="btn" id="impBtn">Import</button></div></div></div></dialog>
+<div id="toast" popover="manual" role="status"><span></span><button hidden>Undo</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i), app=$('app'), dial=$('dial'), now=()=>Date.now();
+const NAT=window.Native; // set inside the Android app, which plays the sound and keeps the files itself. Everything else is the same page.
+const store=NAT?{get(k,d){try{return JSON.parse(NAT.load(k))??d}catch{return d}},set(k,v){NAT.save(k,JSON.stringify(v))}}
+ :{get(k,d){try{return JSON.parse(localStorage.getItem('mt.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('mt.'+k,JSON.stringify(v))}catch{}}};
+// id, name, pitch in Hz, file in bells/ if not the id, group. In each group listed low to high.
+const APP_BELLS=[]; // filled in from bells/bells.json when the app is built
+const BELLS=NAT?APP_BELLS:[['root-c','Root',130.8],['sacral','Sacral',146.8,'sacral-p'],['solar-plexus','Solar plexus',164.8,'solar-plexus-p'],['heart','Heart',174.6,'heart-p'],['throat','Throat',196,'throat-p'],['third-eye','Third eye',220,'third-eye-p'],['crown','Crown',246.9,'crown-p'],['om','Om',136.1]].sort((a,b)=>a[2]-b[2]);
+const PLAIN=BELLS.filter(x=>!x[4]||x[4]==='Chakras'||x[4]==='Om').sort((a,b)=>a[2]-b[2]); // without the variations and experiments
+// Bells that earlier versions had, with their pitch. Whoever chose one gets the closest of today's.
+const GONE={'root-c':130.8,sacral:146.8,'solar-plexus':164.8,throat:196,crown:246.9,'om-still':136.1,'om-wave':136.1,'om-warm':136.1,'om-between':136.1,'om-stereo':136.1,'heart-stereo':174.6,'third-eye-stereo':220,'high-om-stereo':272.2};
+const bell=()=>{const id=prefs.bell; if(BELLS.some(b=>b[0]===id))return id; const hz=GONE[id]; return (hz?PLAIN.reduce((a,b)=>Math.abs(Math.log(b[2]/hz))<Math.abs(Math.log(a[2]/hz))?b:a):PLAIN[0])[0]};
+
+// ---- saved things: this device first, then the person's private space in the artifact's database
+let prefs={presets:[5,7,10,15,30],T:10,awake:false,at:0,...store.get('prefs',{})};
+let sits=store.get('sits',{});              /* id -> one sit. start: ms since 1970, dur: seconds sat, T: minutes between bells, n: bells rung.
+ From the app: stops and why (how often the phone stopped the app mid-sit and Android's note on the last time).
+ Since 26 Dec 2026 also: end (ms), local (wall clock at the start), zone, off (minutes, as getTimezoneOffset), bell (id), hz,
+ rounds (0 = no ending), done (reached its ending), pauses, paused (seconds), cut (saved after the page was closed mid-sit).
+ up and del are this device's own notes and are not stored with the sit. */
+let col=null;
+let prefT=0;
+const savePrefs=()=>{prefs.at=now();store.set('prefs',prefs);clearTimeout(prefT);prefT=setTimeout(()=>push('prefs',prefs),800)};
+const saveSits=()=>{store.set('sits',sits);drawHist()};
+function push(id,v){ if(col) col.doc(id).set(v).then(()=>{if(sits[id]){sits[id].up=1;store.set('sits',sits)}}).catch(()=>{}) }
+const bare=({up,del,...s})=>s;
+function addSit(s){const id='s-'+s.start.toString(36)+Math.random().toString(36).slice(2,6);sits[id]=s;saveSits();push(id,bare(s));return id}
+function delSit(id){const s=sits[id];sits[id]={...s,del:1};saveSits();
+ toast('Sit deleted',()=>{clearTimeout(t);sits[id]=s;saveSits()});
+ const t=setTimeout(()=>dropRemote(id),6500)}
+function dropRemote(id){ if(!sits[id]?.up){delete sits[id];store.set('sits',sits)} else if(col) col.doc(id).delete().then(()=>{delete sits[id];store.set('sits',sits)}).catch(()=>{}) }
+if(!NAT)(async()=>{ try{
+ const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]); const uid=await user?.id(); if(!db||!uid)return;
+ col=db.collection('data/users/'+uid); let first=true;
+ col.onSnapshot(q=>{ if(q.metadata?.fromCache)return;
+  const seen={}; for(const d of q.docs){const v=d.data();
+   if(d.id==='prefs'){ if(v.at>prefs.at&&Array.isArray(v.presets)){prefs={...prefs,...v};store.set('prefs',prefs);drawAll()} seen.prefs=v.at; continue}
+   if(!Number.isFinite(v.start)||!Number.isFinite(v.dur))continue;
+   seen[d.id]=1; if(!sits[d.id]?.del) sits[d.id]={...bare(v),up:1}}
+  for(const id in sits) if(!seen[id]){ if(sits[id].up) delete sits[id]; else if(first&&!sits[id].del) push(id,bare(sits[id])) }
+  if(first){ if(prefs.at>(seen.prefs||0)) push('prefs',prefs); for(const id in sits) if(sits[id].del) dropRemote(id) }
+  first=false; $('where').textContent='Saved privately to your Claude account.'; saveSits();
+ },()=>{});
+}catch{} })();
+
+// ---- sound. One MP3 holds the bell plus filler up to the next bell, and the audio element loops it.
+// The phone's own player keeps the time, so it does not depend on page timers when the screen is off.
+// 24 kHz MP3 frames last exactly 24 ms, so a minute is exactly 2500 frames.
+const HZ=2500, BF=288, WAIT=3; // frames a minute, bytes in a bell frame, and the seconds from tap to first strike, filled with near-silence that wakes the speaker
+const FILL=Uint8Array.from('fff314c40002200e2000a0000008fc0631fd5abeaeb4c410'.match(/../g),h=>parseInt(h,16)); // one frame of a 42 Hz tone at -63 dB: not audible, but the browser sees sound
+const minute=new Uint8Array(HZ*24); for(let i=0;i<HZ;i++)minute.set(FILL,i*24);
+const raw={}, loading={};
+const load=b=>loading[b]??=fetch('bells/'+(BELLS.find(x=>x[0]===b)[3]||b)+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>{let u=new Uint8Array(a);if(u[0]===73&&u[1]===68&&u[2]===51)u=u.subarray(10+(u[6]<<21|u[7]<<14|u[8]<<7|u[9]));return raw[b]=u}).catch(e=>{delete loading[b];throw e});
+const nextBell=b=>{const hz=BELLS.find(x=>x[0]===b)[2]; return (PLAIN.find(x=>x[2]>hz)||PLAIN[0])[0]}; // the next higher pitch, back to the lowest after the highest
+// Without an ending: quiet lead, bell, filler up to one interval, looped. With an ending: the whole sit as one track that plays once,
+// with the chosen bell first and last and the next higher bell in between.
+function build(b,min,wait,rounds){
+ const segs=[]; let frames=0, bytes=BF;                     // [first frame, first byte, bytes a frame]
+ const x=new Uint8Array(BF), parts=[x];
+ const fill=n=>{segs.push([frames,bytes,24]);frames+=n;bytes+=n*24;for(;n>=HZ;n-=HZ)parts.push(minute);parts.push(minute.subarray(0,n*24))};
+ const ring=k=>{const a=raw[k],n=a.length/BF;segs.push([frames,bytes,BF]);frames+=n;bytes+=a.length;parts.push(a);return n};
+ const per=min*HZ, lead=Math.round(wait*HZ/60);
+ fill(lead);
+ if(!rounds)fill(per-lead-ring(b));
+ else for(let i=0;i<=rounds;i++){const n=ring(i&&i<rounds?nextBell(b):b);fill(i<rounds?per-n:42)}
+ x.set(raw[b].subarray(0,4)); x.set([88,105,110,103,0,0,0,7],13); // Xing header: exact length and seek table
+ const dv=new DataView(x.buffer); dv.setUint32(21,frames); dv.setUint32(25,bytes);
+ for(let i=0;i<100;i++){const f=i/100*frames, g=segs.findLast(g=>g[0]<=f); x[29+i]=Math.min(255,(g[1]+(f-g[0])*g[2])/bytes*256|0)}
+ return URL.createObjectURL(new Blob(parts,{type:'audio/mpeg'}))}
+const au=new Audio(), pv=new Audio(); au.loop=true; let pvUrl=''; const stopPv=()=>NAT?NAT.preview('',0):pv.pause(); let rounds=0, url='', ready='', prepT=0;
+// Players take a moment to start (longest with Bluetooth). Remember how long, and shorten the quiet part by it, so the bell lands 3 s after the tap.
+let lag=Math.min(1.5,Math.max(0,+store.get('lag',.3)||0)), wait=WAIT;
+function prep(){ clearTimeout(prepT); if(NAT)return; const b=bell(), need=rounds>1?[b,nextBell(b)]:[b], k=[b,prefs.T,lag,rounds].join('|'); if(S||ready===k)return; if(need.some(n=>!raw[n])){ready='';Promise.all(need.map(load)).then(prep).catch(()=>{});return} URL.revokeObjectURL(url); wait=Math.round((WAIT-lag)*HZ/60)*60/HZ; au.loop=!rounds; au.src=url=build(b,prefs.T,wait,rounds); au.load(); ready=k }
+if(!NAT)load(bell()).then(prep).catch(()=>{});
+const prepSoon=()=>{clearTimeout(prepT);prepT=setTimeout(prep,300)};
+
+
+// ---- session
+let S=null, edit=false, lock=null;
+const wall=()=>S.acc+(S.since?(now()-S.since)/1000:0);
+function read(){ // the track is: quiet seconds, bell, filler. So a sit is S.wait seconds behind the track.
+ const per=S.T*60, end=S.rounds*per;
+ if(end||NAT){const ct=NAT?S.pos:au.currentTime||0,pos=ct-S.wait,rings=pos<0?0:Math.min(S.rounds||Infinity,Math.floor(pos/per))+1,into=pos<0?0:pos-(rings-1)*per,done=end>0&&pos>=end;
+  return{per,loops:0,done,total:Math.min(end||Infinity,Math.max(0,pos)),rings,into:done?per:into,since:into,left:pos<0?(ct?-pos:Math.max(-pos,WAIT-(now()-S.start)/1000)):done?0:per-into}}
+ const ct=Math.min(au.currentTime||0,per), loops=Math.max(S.loops,Math.round((wall()-ct)/per)), pos=loops*per+ct-S.wait;
+ return{per,loops,total:Math.max(0,pos),rings:pos<0?0:Math.floor(pos/per)+1,into:pos<0?0:pos%per,since:pos%per,left:pos<0?(ct?-pos:Math.max(-pos,WAIT-(now()-S.start)/1000)):per-pos%per}}
+function start(){
+ if(S)return; closeEdit(); recover();
+ const tap=now(); stopPv(); prep(); S={start:tap,wait,rounds,bell:bell(),pauses:0,pausedMs:0,pAt:null,T:prefs.T,acc:0,since:null,loops:0,rings:0,hb:0,want:true,pos:0,quiet:WAIT,fresh:!!NAT}; draw();
+ if(NAT){startNative();return}
+ const mine=S, go=()=>{ if(S!==mine||!S.want)return; if(!ready){const s=S;S=null;prep();S=s;S.wait=wait}
+  au.play().catch(()=>{ if(S===mine){S=null;ready='';prepSoon();draw();toast('Your browser blocked the sound. Tap again to start.')} }) };
+ ready?go():Promise.all((rounds>1?[bell(),nextBell(bell())]:[bell()]).map(load)).then(go).catch(()=>{if(S===mine){S=null;draw();toast('The bell did not load. Check your connection and tap again.')}});
+ if('mediaSession' in navigator){try{
+  navigator.mediaSession.metadata=new MediaMetadata({title:S.rounds?S.rounds+' × '+S.T+' min':'Bell every '+(S.T===1?'minute':S.T+' minutes'),artist:'Meditation timer'});
+  for(const [a,f] of [['play',resume],['pause',pause],['stop',finish]])navigator.mediaSession.setActionHandler(a,f)}catch{}}
+ keepOn()}
+function pause(){ if(!S)return; if(NAT){NAT.pause();setTimeout(nativeChanged,250);return} S.want=false; if(au.paused)draw(); else au.pause() }
+function resume(){ if(!S)return; if(NAT){NAT.resume();setTimeout(nativeChanged,250);return} S.want=true; if(!au.src){finish();return} au.play().catch(()=>toast('Tap once more to go on.')); keepOn() }
+// the player is the truth: calls and other apps can pause it too
+au.addEventListener('playing',()=>{if(S&&!S.since){if(S.pAt){S.pausedMs+=now()-S.pAt;S.pAt=null}S.since=now();S.want=true;draw()}});
+au.addEventListener('ended',()=>{if(S)finish()});
+au.addEventListener('pause',()=>{if(S&&!au.ended){if(S.since){S.acc=wall();S.since=null;S.pAt=now();S.pauses++}S.want=false;draw()}});
+au.addEventListener('error',()=>{if(!S)ready='';if(S&&au.getAttribute('src')){toast('The sound stopped working. Your sit was saved.');finish()}});
+const MIN=20; // seconds; anything shorter is a stray tap
+const pad=n=>String(n).padStart(2,'0');
+function record(s,{total,rings,done}){ const d=new Date(s.start), dur=Math.round(total), hz=BELLS.find(x=>x[0]===s.bell)?.[2]??GONE[s.bell]??0;
+ let zone='';try{zone=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch{}
+ return{start:s.start,end:s.start+Math.round((WAIT+total)*1000+s.pausedMs),dur,T:s.T,n:rings,
+  local:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`,zone,off:d.getTimezoneOffset(),
+  bell:s.bell,hz,rounds:s.rounds,done:!!done,
+  pauses:s.pauses-(s.pAt?1:0),paused:Math.round(s.pausedMs/1000)} } // finishing while paused is not a pause
+function finish(){ if(!S)return; if(NAT){NAT.stop();syncNative();return} const r=read(), {total}=r, rec=record(S,r); S=null; au.pause(); au.removeAttribute('src'); au.load(); URL.revokeObjectURL(url); url=ready=''; prepSoon();
+ store.set('active',null); lock?.release().catch(()=>{}); lock=null; if(total>=MIN)rounds=0; draw();
+ if(total>=MIN){addSit(rec);toast('Saved. You sat for '+span(total)+'.')}
+ else toast('Under 20 seconds, so not saved.')}
+// ---- the Android app: a service plays the sit and goes on without this page. The page follows it, and files each sit when it ends.
+function startNative(){ S.wait=WAIT; S.pos=0; lag=0; const b=S.bell, file=k=>BELLS.find(x=>x[0]===k)[3]||k;
+ const ok=NAT.play(JSON.stringify({start:S.start,T:S.T,rounds:S.rounds,bellId:b,bell:file(b),next:file(nextBell(b)),ring:ringFor(),wait:WAIT,title:S.rounds?S.rounds+' × '+S.T+' min':'Bell every '+(S.T===1?'minute':S.T+' minutes')}));
+ if(S)S.fresh=false; if(!ok){S=null;draw();toast('The sound did not start. Tap again.')} NAT.awake(!!S&&!!prefs.awake) }
+const fromNative=(s,x)=>Object.assign(s,{stops:x.stops||0,why:x.why||'',start:x.start,T:x.T,rounds:x.rounds||0,bell:x.bellId,wait:x.wait,pos:x.pos,want:!x.isPaused,since:x.isPaused?null:1,pauses:x.pauses,pausedMs:x.pausedMs,pAt:x.isPaused?x.pausedAt:null});
+function syncNative(){ if(!NAT)return; let x=null; try{x=JSON.parse(NAT.state()||'null')}catch{}
+ if(x){ const fresh=!S, was=S?.want; S=fromNative(S||{acc:0,loops:0,rings:0},x); if(fresh){S.rings=read().rings;if(edit)edit=false;NAT.awake(!!prefs.awake)} if(fresh||was!==S.want){NAT.awake(!!prefs.awake&&S.want);draw()} return }
+ if(S?.fresh)return;
+ const had=S; S=null; let list=[]; try{list=JSON.parse(NAT.done()||'[]')}catch{}
+ for(const d of list){ const s=fromNative({acc:0,loops:0,rings:0},d); S=s; const v=read(); S=null; const rec=record(s,v); if(d.cut)rec.cut=true; if(d.stops){rec.stops=d.stops;rec.why=d.why||''}
+  if(v.total>=MIN){ if(!Object.values(sits).some(o=>o.start===rec.start))addSit(rec); rounds=0; toast((d.cut?'Your last sit was cut off. Saved ':'Saved. You sat for ')+span(v.total)+'.'+(d.stops&&!d.cut?' The phone stopped the app '+(d.stops===1?'once':d.stops+' times')+', and it came back.':'')) }
+  else toast('Under 20 seconds, so not saved.') }
+ if(list.length)NAT.clearDone(); if(had){NAT.awake(false);draw()} }
+window.nativeChanged=()=>{syncNative();tick();pulse()};
+window.nativeSay=t=>toast(t);
+window.nativeBack=()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return true} if(edit){closeEdit();return true} return false};
+window.nativeBackup=()=>drawBackup();
+window.nativeImport=text=>{ let d; try{d=JSON.parse(text)}catch{} const from=d?.sits; if(d?.app!=='meditation-timer'||!from||typeof from!=='object'){toast('That is not a backup from this timer.');return}
+ const have=new Set(Object.values(sits).filter(s=>!s.del).map(s=>s.start)), empty=!have.size; let n=0;
+ for(const [id,s] of Object.entries(from)){ if(!s||s.del||!Number.isFinite(s.start)||!Number.isFinite(s.dur)||have.has(s.start))continue; const {up,del,...v}=s; sits[/^[\w-]{1,40}$/.test(id)&&!sits[id]?id:'s-'+s.start.toString(36)]=v; have.add(s.start); n++ }
+ const q=d.prefs; if(empty&&q&&Array.isArray(q.presets)&&q.presets.every(m=>Number.isInteger(m)&&m>0&&m<100)&&Number.isInteger(q.T)&&q.T>0&&q.T<100){prefs={...prefs,presets:q.presets,T:q.T,bell:q.bell,ring:q.ring,awake:!!q.awake};savePrefs();drawAll()}
+ saveSits(); toast(n?'Added '+n+(n===1?' sit.':' sits.'):'Nothing new in that file.') };
+function drawBackup(){ if(!NAT)return;
+ let ok={}; try{ok=JSON.parse(NAT.access())}catch{} const free=ok.battery&&ok.background, hit=Object.values(sits).filter(s=>!s.del&&(s.stops||s.cut)).sort((a,b)=>b.start-a.start)[0];
+ $('freeBtn').hidden=free; put($('freeTxt'),free?'Allowed.':ok.background?'Not allowed yet. The phone may stop the app during a sit.':'Switched off on this phone. Tap Battery usage on the next screen and turn on Allow background activity.');
+ $('freeBtn').textContent=ok.background?'Allow':'Open'; $('freeBtn').onclick=()=>ok.background?NAT.allowBattery():NAT.appInfo();
+ $('setHint').hidden=free;
+ put($('hitTxt'),hit?`On ${new Date(hit.start).toLocaleDateString([],{day:'numeric',month:'short'})} the phone stopped the app during a sit${hit.cut?', and the sit ended there':', and it came back'}.`:''); let b={}; try{b=JSON.parse(NAT.backupState()||'{}')}catch{}
+ const at=b.at?new Date(b.at).toLocaleString([],{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
+ put($('bkDocs'),!at?'Starts after your first sit':b.docsOk===false?'The last copy did not work':'Last copied '+at);
+ put($('bkOwn'),!b.own?'For example Google Drive':b.ownOk===false?'The last copy did not work. Choose again':'Copying to '+(b.ownName||'your chosen file')); $('ownBtn').textContent=b.own?'Change':'Choose'; $('ownOff').hidden=!b.own }
+function recover(){if(NAT)return;const a=store.get('active',null);if(a){store.set('active',null);const t=a.sit||{start:a.start,dur:Math.round(a.total),T:a.T,n:a.n};if(t.dur>=MIN){addSit({...t,cut:true});return t}}}
+if(!NAT){const a=store.get('active',null); if(a)setTimeout(()=>{const b=store.get('active',null);if(!S&&b&&b.hb===a.hb){const r=recover();if(r)toast('Your last sit was cut off. Saved '+span(r.dur)+'.')}},7000)}
+async function keepOn(){ if(NAT||!prefs.awake||!S||lock||document.hidden)return; try{const l=await navigator.wakeLock.request('screen');if(!S){l.release();return}lock=l;l.addEventListener('release',()=>{if(lock===l)lock=null})}catch{toast('The screen can’t be kept on in this app. Try opening the timer in Chrome.')} }
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){keepOn();tick()} pulse()});
+
+const span=s=>s<60?Math.round(s)+' sec':s<3600?Math.floor(s/60)+' min':Math.floor(s/3600)+' h '+(Math.floor(s/60)%60)+' min';
+const lengthOf=s=>{const m=Math.round(s/60);return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')};
+const clock=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const put=(e,t)=>{if(e.textContent!==t)e.textContent=t};
+const waves=[...document.querySelectorAll('.wave')], calmWaves=()=>waves.forEach(w=>w.getAnimations().forEach(a=>a.cancel()));
+function wave(){ calmWaves(); if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ waves.forEach((w,i)=>{const t={duration:5200,delay:i*900};
+  w.animate({transform:['scale(.58)','scale(1)']},{...t,easing:'cubic-bezier(.25,.5,.45,1)'}); w.animate({opacity:[0,.65,0],offset:[0,.14,1]},t)})}
+let dash=100; const progress=v=>{if(Math.abs(v-dash)>=.05||(v!==dash&&(v===0||v===100))){dash=v;$('prog').style.strokeDashoffset=v}};
+function tick(){ if(NAT)syncNative(); if(!S)return; const r=read();
+ if(!NAT&&!r.rings){const e=(now()-S.start)/1000; r.left=WAIT*r.left/(e+r.left)} // a slow speaker stretches the countdown evenly instead of holding it at 3
+ if(!NAT&&!S.lag&&S.since&&!S.acc&&au.currentTime>0){S.lag=1;const d=(now()-S.start)/1000-au.currentTime;if(d<2.5){lag=+Math.min(1,Math.max(0,store.get('lag',null)===null?d:(lag+d)/2)).toFixed(2);store.set('lag',lag)}}
+ S.loops=r.loops; if(r.rings>S.rings){S.rings=r.rings;if(r.since<3)wave()}
+ put($('num'),r.rings?clock(r.left):String(S.quiet=Math.max(1,Math.min(S.quiet??WAIT,Math.ceil(r.left))))); progress(100-100*r.into/r.per);
+ put($('unit'),r.done?'finished':!S.want?'paused':!r.rings?'starting':r.rings===S.rounds?'until the final bell':'until the next bell');
+ put($('msg'),r.done?'You sat for '+lengthOf(r.total):r.rings?(S.want?'Sitting for ':'Paused at ')+span(r.total)+', '+(S.rounds?'round '+Math.min(r.rings,S.rounds)+' of '+S.rounds:r.rings+(r.rings===1?' bell':' bells')):'Settle in');
+ if(!NAT&&now()-S.hb>4000){S.hb=now();store.set('active',{hb:S.hb,sit:record(S,r)})}}
+// In the app nothing ticks unless a sit is running on a screen that is on. The web page has to tick in the background too, to remember a sit.
+let beat=0; function pulse(){ const on=NAT?!!S&&S.want&&!document.hidden:!!S; if(on&&!beat)beat=setInterval(()=>{tick();pulse()},100); else if(!on&&beat){clearInterval(beat);beat=0} }
+
+// ---- drawing
+function draw(){
+ pulse();
+ app.classList.toggle('run',!!S);
+ $('msg').hidden=!S&&!edit; $('ending').hidden=!!S||edit; $('editRow').hidden=!edit; $('runRow').hidden=!S;
+ $('go').hidden=edit; $('wheels').hidden=!edit;
+ if(S){put($('pauseBtn'),S.want?'Pause':'Resume');$('go').setAttribute('aria-label',S.want?'Pause':'Resume');tick();return}
+ const top=maxRounds(); if(rounds>top)rounds=top; $('less').disabled=!rounds; $('more').disabled=rounds>=top;
+ put($('endTxt'),rounds?rounds+' × '+prefs.T+' min':'No ending'); put($('endSub'),rounds?'Ends after '+lengthOf(rounds*prefs.T*60):'Rings until you finish');
+ progress(100); calmWaves(); put($('num'),String(prefs.T)); put($('unit'),prefs.T===1?'minute':'minutes'); prepSoon();
+ $('go').setAttribute('aria-label','Start, a bell every '+prefs.T+' minutes. Hold, or press an arrow key, to change the minutes');
+ if(edit)put($('msg'),'Bell every '+(prefs.T===1?'minute':prefs.T+' minutes'));
+ put($('saveBtn'),prefs.presets.includes(prefs.T)?'Remove preset':'Save as preset');
+ for(const b of $('chips').children)b.setAttribute('aria-pressed',+b.dataset.m===prefs.T);settle()}
+// presets: a short wheel beside the dial. The one level with the dial is the one selected.
+let pPos=0, pGoal=0, pRaf=0, pg=null;
+const list=()=>[...prefs.presets].sort((a,b)=>a-b);
+const place=()=>{const l=list(),i=l.indexOf(prefs.T);return i>=0?i:l.filter(m=>m<prefs.T).length-.5}; // a time that is not saved sits between its neighbours
+const pitch=()=>Math.max(36,Math.min(60,$('side').clientHeight/5));
+function arc(){ const R=dial.offsetWidth*.95,max=dial.offsetWidth*.2,h=pitch(); $('side').style.setProperty('--pitch',h+'px');
+ [...$('chips').children].forEach((b,i)=>{const o=Math.abs(i-pPos),dy=Math.min(R*.95,o*h); // follows the curve of the dial; two show on each side
+  b.style.transform=`translate(${-Math.min(max,R-Math.sqrt(R*R-dy*dy))}px,${(i-pPos)*h}px)`;
+  b.style.opacity=o<=2?1-o*.12:Math.max(0,.76-(o-2)*1.4);b.style.visibility=o>2.55?'hidden':''});
+ $('pick').classList.toggle('off',!pg&&pRaf===0&&!prefs.presets.includes(prefs.T))}
+function drawChips(){ $('chips').replaceChildren(...list().map(m=>{const b=document.createElement('button');b.textContent=m;b.dataset.m=m;b.setAttribute('aria-label',m+(m===1?' minute':' minutes'));return b})); settle() }
+function settle(){ if(pg||pRaf)return; pPos=pGoal=place(); arc() }
+function choose(i){const l=list();if(!l.length)return;const T=l[Math.max(0,Math.min(l.length-1,i))];if(T===prefs.T)return;prefs.T=T;if(edit)setWheels();try{navigator.vibrate?.(4)}catch{}draw()}
+function slideTo(i){const l=list();if(!l.length)return;cancelAnimationFrame(pRaf);pGoal=Math.max(0,Math.min(l.length-1,i));const a=pPos,t0=performance.now(),ms=matchMedia('(prefers-reduced-motion:reduce)').matches?1:Math.min(600,200+Math.abs(pGoal-a)*70);
+ const f=t=>{const k=Math.min(1,Math.max(0,(t-t0)/ms));pPos=a+(pGoal-a)*(1-(1-k)**3);if(k<1)pRaf=requestAnimationFrame(f);else{pRaf=0;pPos=pGoal}arc()};pRaf=requestAnimationFrame(f);choose(pGoal);savePrefs()}
+$('side').addEventListener('pointerdown',e=>{if(S||e.button||!prefs.presets.length)return;cancelAnimationFrame(pRaf);pRaf=0;pg={y0:e.clientY,y:e.clientY,t:performance.now(),v:0,moved:false,m:e.target.dataset.m};$('side').setPointerCapture(e.pointerId)});
+$('side').addEventListener('pointermove',e=>{if(!pg)return;const t=performance.now(),dy=e.clientY-pg.y;if(!pg.moved){if(Math.abs(e.clientY-pg.y0)<6)return;pg.moved=true;$('side').classList.add('drag')}
+ const n=prefs.presets.length-1,out=pPos<0||pPos>n,d=-dy/pitch()*(out?.35:1);pPos=Math.max(-.6,Math.min(n+.6,pPos+d));pg.v=.6*pg.v+.4*d/Math.max(1,t-pg.t);pg.y=e.clientY;pg.t=t;choose(Math.round(pPos));arc()});
+const pDrop=e=>{if(!pg)return;const g=pg;pg=null;$('side').classList.remove('drag');
+ if(g.moved)slideTo(Math.round(pPos+(performance.now()-g.t>80?0:Math.max(-3,Math.min(3,g.v*180)))));
+ else if(g.m&&e.type==='pointerup')slideTo(list().indexOf(+g.m)); else slideTo(Math.round(pPos))};
+$('side').addEventListener('pointerup',pDrop);$('side').addEventListener('pointercancel',pDrop);
+$('chips').addEventListener('click',e=>{if(e.detail===0&&e.target.dataset.m&&!S)slideTo(list().indexOf(+e.target.dataset.m))}); // keyboard and screen readers
+$('chips').addEventListener('keydown',e=>{const d={ArrowDown:1,ArrowUp:-1}[e.key];if(d&&!S){e.preventDefault();slideTo(Math.round(pGoal)+d);$('chips').children[pGoal]?.focus()}});
+let pWheel=0;$('side').addEventListener('wheel',e=>{e.preventDefault();if(S||!e.deltaY||now()-pWheel<90)return;pWheel=now();slideTo(Math.round(pGoal)+Math.sign(e.deltaY))},{passive:false});
+const railSize=new ResizeObserver(arc); railSize.observe($('side')); railSize.observe(dial);
+function drawAll(){drawChips();$('awake').checked=!!prefs.awake;$('bell-'+bell()).checked=true;drawRing();if(edit)setWheels();draw()}
+
+// ---- minute wheels
+const W=[...document.querySelectorAll('.wheel')].map(el=>({el,pos:0,v:0,raf:0}));
+for(const w of W)w.el.innerHTML='<i></i>'.repeat(5);
+const mod=n=>((n%10)+10)%10, STEP=()=>dial.offsetWidth*.27;
+function drawWheel(w){const c=Math.round(w.pos);[...w.el.children].forEach((d,k)=>{const n=c+k-2,o=n-w.pos;put(d,String(mod(n)));d.style.transform=`translateY(${o*STEP()}px) scale(${1-Math.min(.45,Math.abs(o)*.22)})`;d.style.opacity=Math.max(.0,1-Math.abs(o)*.55)});
+ w.el.setAttribute('aria-valuenow',mod(c))}
+function setWheels(){W[0].pos=Math.floor(prefs.T/10);W[1].pos=prefs.T%10;W.forEach(w=>{cancelAnimationFrame(w.raf);drawWheel(w)})}
+function glide(w,to){cancelAnimationFrame(w.raf);const a=w.pos,t0=performance.now(),ms=Math.min(900,220+Math.abs(to-a)*110),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ w.goal=to; const f=t=>{const k=calm?1:Math.min(1,Math.max(0,(t-t0)/ms));w.pos=a+(to-a)*(1-(1-k)**3);drawWheel(w);if(k<1)w.raf=requestAnimationFrame(f)};w.raf=requestAnimationFrame(f);commit()}
+function commit(){const val=w=>mod(Math.round(w.goal??w.pos));let T=val(W[0])*10+val(W[1]);if(!T){T=1;const w=W[1];w.goal=Math.round(w.goal??w.pos)+1;setTimeout(()=>edit&&glide(w,w.goal),0)}
+ if(T!==prefs.T){prefs.T=T;savePrefs();try{navigator.vibrate?.(4)}catch{}}draw()}
+function openEdit(){if(S||edit)return;edit=true;W.forEach(w=>w.goal=undefined);draw();setWheels();W.forEach(w=>w.goal=w.pos)}
+function closeEdit(){if(!edit)return;edit=false;draw()}
+let hold=0,held=false,g=null;
+const grab=(x,y)=>{const r=dial.getBoundingClientRect(),w=W[x<r.left+r.width/2?0:1];cancelAnimationFrame(w.raf);g={w,y,y0:y,pos:w.pos,v:0,t:performance.now(),moved:false}};
+dial.addEventListener('pointerdown',e=>{ if(e.button)return; held=false;
+ if(edit){dial.setPointerCapture(e.pointerId);grab(e.clientX,e.clientY);return}
+ if(S)return; const {clientX:x,clientY:y,pointerId:id}=e; g=null; dial.dataset.x=x;dial.dataset.y=y;
+ hold=setTimeout(()=>{held=true;openEdit();try{dial.setPointerCapture(id);navigator.vibrate?.(15)}catch{}grab(x,y);g.fresh=true},420)});
+dial.addEventListener('pointermove',e=>{ if(!g){if(hold&&Math.hypot(e.clientX-dial.dataset.x,e.clientY-dial.dataset.y)>14){clearTimeout(hold);hold=0}return}
+ const t=performance.now(),dy=e.clientY-g.y; if(Math.abs(e.clientY-g.y0)>6)g.moved=true; if(!g.moved)return;
+ g.w.pos-=dy/STEP(); g.v=.6*g.v+.4*(-dy/STEP()/Math.max(1,t-g.t)); g.y=e.clientY;g.t=t;drawWheel(g.w)});
+const drop=e=>{clearTimeout(hold);hold=0;if(!g)return;const k=g;g=null;
+ if(k.moved){const v=performance.now()-k.t>80?0:k.v;glide(k.w,Math.round(k.w.pos+Math.max(-7,Math.min(7,v*230))))}
+ else if(!k.fresh&&e.type==='pointerup'){const r=dial.getBoundingClientRect();glide(k.w,Math.round(k.w.pos)+Math.max(-1,Math.min(1,Math.round((e.clientY-r.top-r.height/2)/STEP()))))}
+ else glide(k.w,Math.round(k.w.pos))};
+dial.addEventListener('pointerup',drop);dial.addEventListener('pointercancel',drop);
+dial.addEventListener('contextmenu',e=>e.preventDefault());
+let wheelAt=0;$('wheels').addEventListener('wheel',e=>{e.preventDefault();if(now()-wheelAt<70||!e.deltaY)return;wheelAt=now();const r=dial.getBoundingClientRect(),w=W[e.clientX<r.left+r.width/2?0:1];glide(w,Math.round(w.goal??w.pos)+Math.sign(e.deltaY))},{passive:false});
+W.forEach((w,i)=>w.el.addEventListener('keydown',e=>{const d={ArrowUp:1,ArrowDown:-1}[e.key];
+ if(d){e.preventDefault();glide(w,Math.round(w.goal??w.pos)+d)}
+ else if(/^\d$/.test(e.key)){glide(w,+e.key);W[1].el.focus()}
+ else if(e.key==='Enter'||e.key==='Escape'){closeEdit();$('go').focus()}}));
+$('go').addEventListener('click',()=>{if(held){held=false;return} S?(S.want?pause():resume()):start()});
+$('go').addEventListener('keydown',e=>{if(!S&&/^Arrow(Up|Down)$/.test(e.key)){e.preventDefault();openEdit();W[0].el.focus()}});
+$('doneBtn').onclick=closeEdit;
+const maxRounds=()=>Math.min(99,Math.floor(720/prefs.T)); // twelve hours at most: the whole sit is one track
+for(const [id,d] of [['less',-1],['more',1]])$(id).onclick=()=>{if(S)return;rounds=Math.max(0,Math.min(maxRounds(),rounds+d));try{navigator.vibrate?.(4)}catch{}draw()};
+$('saveBtn').onclick=()=>{const T=prefs.T,had=prefs.presets.includes(T);prefs.presets=had?prefs.presets.filter(m=>m!==T):[...prefs.presets,T];savePrefs();drawChips();draw();
+ if(had)toast('Removed the '+T+'-minute preset',()=>{if(!prefs.presets.includes(T)){prefs.presets=[...prefs.presets,T];savePrefs();drawChips();draw()}})};
+$('pauseBtn').onclick=()=>S&&(S.want?pause():resume()); $('finBtn').onclick=finish;
+
+// ---- sheets
+const toastEl=$('toast');let toastT;
+function toast(t,undo){clearTimeout(toastT);try{toastEl.hidePopover()}catch{}toastEl.firstElementChild.textContent=t;const b=toastEl.lastElementChild;b.hidden=!undo;b.onclick=()=>{undo?.();try{toastEl.hidePopover()}catch{}};
+ const host=document.querySelector('dialog[open]')||document.body;host.append(toastEl);toastEl.classList.toggle('top',host===document.body);try{toastEl.showPopover()}catch{}toastT=setTimeout(()=>{try{toastEl.hidePopover()}catch{}},undo?6000:4000)}
+for(const d of document.querySelectorAll('dialog')){d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.close()});d.addEventListener('close',()=>{stopPv();document.body.append(toastEl)})}
+$('histBtn').onclick=()=>{drawHist();$('hist').showModal()};
+// how long a bell rings before it has faded out. The far right leaves it whole, which is stored as 0.
+const RING=20, ringFor=()=>prefs.ring>=3&&prefs.ring<RING?Math.round(prefs.ring):0;
+function drawRing(e){ if(!e)$('ring').value=ringFor()||RING; const v=+$('ring').value, t=v<RING?v+' seconds':'its full length'; put($('ringTxt'),t); $('ring').setAttribute('aria-valuetext',t); $('ring').style.setProperty('--p',(v-3)/(RING-3)) }
+$('ring').oninput=drawRing;
+$('ring').onchange=()=>{const v=+$('ring').value;prefs.ring=v<RING?v:0;savePrefs();if(NAT)NAT.preview(bell(),ringFor())};
+$('setBtn').onclick=()=>{$('settings').showModal();if(NAT)drawBackup();else BELLS.forEach(b=>load(b[0]).catch(()=>{}))};
+$('bells').innerHTML=BELLS.map(([k,n,hz,,set],i)=>(set&&set!==BELLS[i-1]?.[4]?`<h4>${set}</h4>`:'')+`<label class="opt bell"><span>${n}</span><small>${hz} Hz</small><input type="radio" name="bell" id="bell-${k}" value="${k}"></label>`).join('');
+$('bells').addEventListener('click',e=>{const k=e.target.value;if(!k)return;if(bell()!==k){prefs.bell=k;savePrefs();prepSoon()}
+ if(NAT){NAT.preview(k,ringFor());return}
+ load(k).then(a=>{if(!$('settings').open||bell()!==k)return;URL.revokeObjectURL(pvUrl);pv.src=pvUrl=URL.createObjectURL(new Blob([minute.subarray(0,25*24),a],{type:'audio/mpeg'}));return pv.play()}).catch(e=>e?.name!=='AbortError'&&toast('That bell did not play. Tap it again.'))});
+if(NAT){$('data').hidden=$('ringRow').hidden=false;$('bh').style.cssText='font-size:20px;color:var(--ink)';$('awakeNote').textContent='During a sit. The bell rings either way.';$('ownBtn').onclick=()=>NAT.chooseBackup();$('ownOff').onclick=()=>NAT.forgetBackup();$('impBtn').onclick=()=>NAT.importFile();
+ $('expBtn').onclick=()=>{const d=new Date();NAT.exportFile(`meditation-timer-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`)}}
+$('awake').onchange=e=>{prefs.awake=e.target.checked;savePrefs()};
+
+const dayKey=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()};
+const when=s=>Number.isFinite(s.off)?s.start+(new Date(s.start).getTimezoneOffset()-s.off)*60000:s.start; // the clock where the sit happened
+const back=n=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate()-n).getTime()};
+const hm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const short=s=>s<60?(s?'<1 min':'0 min'):s<6000?Math.floor(s/60)+' min':(s/3600).toFixed(s<36000?1:0)+' h';
+function drawHist(){
+ const all=Object.entries(sits).filter(([,s])=>!s.del).sort((a,b)=>b[1].start-a[1].start), by={};
+ for(const [,s] of all)by[dayKey(when(s))]=(by[dayKey(when(s))]||0)+s.dur;
+ const today=by[back(0)]||0, wk=[6,5,4,3,2,1,0].map(n=>[back(n),by[back(n)]||0]), sum=a=>a.reduce((x,y)=>x+y,0);
+ put($('today'),today?short(today)+' today':'Nothing yet today'); 
+ if(!$('where').textContent)$('where').textContent='Saved on this device.';
+ const none=!all.length;$('week').hidden=$('days').hidden=$('stats').hidden=none;
+ $('stats').innerHTML=[[today,'Today'],[sum(wk.map(w=>w[1])),'Last 7 days'],[sum(all.map(a=>a[1].dur)),all.length+(all.length===1?' sit':' sits')+' in all']].map(([v,l])=>`<div><b>${short(v).replace('<','&lt;')}</b><span>${l}</span></div>`).join('');
+ const top=Math.max(600,...wk.map(w=>w[1]));
+ $('week').innerHTML=wk.map(([d,v])=>`<div title="${new Date(d).toLocaleDateString()}: ${span(v)}">${v?(v<60?"&lt;1":Math.floor(v/60)):''}<i style="height:${v?Math.max(3,v/top*100):0}px"></i></div>`).join('');
+ $('days').innerHTML=wk.map(([d])=>`<span>${new Date(d).toLocaleDateString(undefined,{weekday:'short'})}</span>`).join('');
+ const L=$('list');L.replaceChildren();let last=null;
+ if(none){const p=document.createElement('p');p.textContent='Your sits will show up here after you press Finish.';L.append(p)}
+ for(const [id,s] of all){const k=dayKey(when(s));if(k!==last){last=k;const h=document.createElement('h3');h.textContent=k===back(0)?'Today':k===back(1)?'Yesterday':new Date(k).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:new Date(k).getFullYear()===new Date().getFullYear()?undefined:'numeric'});L.append(h)}
+  const r=document.createElement('div');r.className='sit';r.innerHTML='<b></b><span></span><button class="icon" aria-label="Delete this sit"><svg viewBox="0 0 18 18"><path d="M4 4l10 10M14 4L4 14"/></svg></button>';
+  r.children[0].textContent=span(s.dur);r.children[1].textContent=hm(when(s))+', '+(s.rounds?s.rounds+' × '+s.T+' min':'bell every '+s.T+' min');r.children[2].onclick=()=>delSit(id);L.append(r)}}
+drawAll();drawHist();syncNative();drawBackup();setInterval(()=>{if(!S&&!document.hidden)drawHist()},60000);
+}
+</script></body></html>

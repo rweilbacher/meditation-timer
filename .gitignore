@@ -1,0 +1,26 @@
+# Never commit: the key and password that sign app updates
+signing/
+*.p12
+*.jks
+*.keystore
+*password*.txt
+
+# App builds
+*.apk
+*.aab
+
+# Made by the scripts
+*.pcm
+*.wav
+*.raw
+/bell-kit/bells-out/
+/timer-app/assets/index.html
+/timer-app/gen/
+/timer-app/out/
+/timer-app/lib/
+/timer-app/dist/
+/timer-app/test/work/
+/timer-app/icon/*.png
+__pycache__/
+node_modules/
+.DS_Store

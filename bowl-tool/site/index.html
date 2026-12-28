@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Singing bowl workshop</title>
+<meta name="claude:search" content="A sound workshop for a singing bowl. Tap the large brass bowl to ring it, move sliders for pitch, ring length, shimmer, strike and room echo, or compare two versions by ear until one wins. Saves favourites and marks one as the pick. Deep green and brass. Also: bell designer, bell tuner, sound tweaker, synth for a meditation bell.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@300;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef3f0,#14211f);--ink:light-dark(#213a37,#e3ede8);--soft:light-dark(#506865,#a3bab4);
+--line:light-dark(#c9d8d2,#31463f);--stage:light-dark(#37605a,#1d3531);--deep:light-dark(#2b4e49,#172a27);--on:#f5faf7;--on2:#cfe1da;
+--acc:light-dark(#3d6a63,#8fbab1);--accink:light-dark(#fff,#12201e);--gold:#e0b36f;--pick:light-dark(#d5e4de,#29423d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.45 "Alegreya Sans","Gill Sans",Calibri,system-ui,sans-serif;font-feature-settings:"lnum","tnum"}
+button,input{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+h1{font-size:clamp(24px,3vw,34px);line-height:1.05;font-weight:500;margin:0}
+h2{font-size:24px;line-height:1.15;font-weight:500;margin:0 0 4px}
+p{margin:0;color:var(--soft)}
+.app{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);min-height:100vh}
+.stage{position:sticky;top:0;height:100vh;height:100dvh;background:linear-gradient(var(--stage),var(--deep));color:var(--on);display:flex;flex-direction:column;padding:28px clamp(16px,3vw,40px) 24px;overflow:hidden;z-index:2}
+.stage p{color:var(--on2)}
+#bowl{flex:1;min-height:0;width:100%;display:grid;grid-template-rows:minmax(0,1fr);place-items:center;-webkit-tap-highlight-color:transparent;border-radius:24px}
+#bowl svg{width:100%;height:100%;overflow:visible;pointer-events:none}
+#size{transform-origin:200px 268px;transition:transform .3s}
+#glow{opacity:0}
+.rip{fill:none;stroke:var(--gold);stroke-width:1.6;opacity:0;transform-origin:200px 160px}
+.on .rip{animation:rip 4.5s cubic-bezier(.1,.6,.3,1)}.on .rip+.rip{animation-delay:.8s}
+@keyframes rip{0%{opacity:.8;transform:scale(1)}100%{opacity:0;transform:scale(1.7)}}
+#mallet{transform-origin:372px 70px;transform:rotate(8deg)}.on #mallet{animation:hit .7s}
+@keyframes hit{0%{transform:rotate(-7deg)}100%{transform:rotate(8deg)}}
+@media(prefers-reduced-motion:reduce){.on .rip,.on #mallet{animation:none}#size{transition:none}}
+#msg{text-align:center;min-height:1.45em}
+.bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.b{min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line)}
+.stage .b{border-color:#ffffff4d}
+.b.main{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.chk{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;color:var(--on2);cursor:pointer}
+input[type=checkbox]{appearance:none;width:22px;height:22px;border:1.5px solid currentColor;border-radius:6px;margin:0;display:grid;place-items:center;cursor:pointer}
+input[type=checkbox]:checked::after{content:'';width:12px;height:6px;border:solid currentColor;border-width:0 0 2.5px 2.5px;transform:translateY(-2px) rotate(-45deg)}
+.work{padding:28px clamp(16px,3.4vw,48px) 56px;display:grid;gap:36px;align-content:start}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.b[aria-pressed=true]{background:var(--pick);border-color:var(--acc)}
+.ab{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.ab>div{display:grid;gap:8px}
+.play{min-height:84px;border-radius:16px;background:var(--pick);font-size:19px;line-height:1.2;border:2px solid transparent}
+.play b{display:block;font-weight:300;font-size:34px;line-height:1}.play.now{border-color:var(--gold)}
+#abmsg{margin-top:12px}
+.grp{margin-top:18px}.grp h3{font-size:17px;font-weight:700;margin:0 0 2px}
+.s{padding:8px 0 6px;border-bottom:1px solid var(--line)}
+.s label{display:flex;justify-content:space-between;gap:12px}.s output{color:var(--soft)}
+.s small{display:flex;justify-content:space-between;font-size:15px;color:var(--soft);margin-top:-6px}
+.t{position:relative}.t i{position:absolute;top:8px;height:28px;width:3px;margin-left:-1.5px;border-radius:2px;background:light-dark(#c08433,#e0b36f);left:calc(12px + (100% - 24px)*var(--d));pointer-events:none}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer;touch-action:pan-y;display:block;position:relative}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--acc) calc(var(--v)*100%),var(--line) 0)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--acc) calc(var(--v)*100%),var(--line) 0)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-10px;border-radius:50%;background:var(--acc);border:0}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--acc);border:0}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;margin-top:12px}summary::before{content:'+';width:22px;font-size:22px;font-weight:300}details[open] summary::before{content:'–'}
+.save{display:flex;gap:8px;margin-top:14px}.save input{flex:1;min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:none}
+#list{list-style:none;margin:10px 0 0;padding:0}#list li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+#list li>span{flex:1 1 130px;overflow-wrap:anywhere}#list em{font-style:normal;color:var(--soft);display:block;font-size:15px}
+#list .b{padding:0 13px}
+#note{min-height:1.45em;margin-top:10px}
+@media(max-width:699px){
+.app{display:block}.stage{height:auto;padding:12px 16px 8px}.stage #intro{display:none}h1{font-size:20px;text-align:center}
+#bowl{flex:none;height:min(24vh,190px)}.bar{margin-top:6px;gap:6px;flex-wrap:nowrap}.stage .b{padding:0 13px;font-size:16px}.chk{min-height:36px;font-size:15px}#msg{font-size:15px}
+html{scroll-padding-top:min(52vh,370px)}}
+</style></head><body>
+<div class="app">
+<section class="stage" id="stage" aria-label="Bowl">
+<h1>Singing bowl workshop</h1><p id="intro">Tap the bowl to hear it.</p>
+<button id="bowl" aria-label="Ring the bowl"><svg viewBox="0 0 400 320" aria-hidden="true">
+<defs><linearGradient id="br" x1="0" x2="1"><stop offset="0" stop-color="#f0cb8c"/><stop offset=".45" stop-color="#cf9d57"/><stop offset="1" stop-color="#7f5629"/></linearGradient>
+<linearGradient id="inn" x1="0" x2="1"><stop offset="0" stop-color="#6d4922"/><stop offset="1" stop-color="#c08e4b"/></linearGradient>
+<radialGradient id="gl"><stop offset="0" stop-color="#ffe6b0" stop-opacity=".75"/><stop offset="1" stop-color="#ffe6b0" stop-opacity="0"/></radialGradient></defs>
+<ellipse cx="206" cy="296" rx="150" ry="17" fill="#0003"/>
+<path d="M78 272q0-16 20-17h204q20 1 20 17 0 22-30 23H108q-30-1-30-23z" fill="#8c3f38"/><path d="M78 272q0-16 20-17h204q20 1 20 17-60 12-122 12T78 272z" fill="#a9534a"/>
+<g id="size"><ellipse id="glow" cx="200" cy="160" rx="205" ry="95" fill="url(#gl)"/>
+<ellipse class="rip" cx="200" cy="160" rx="122" ry="25"/><ellipse class="rip" cx="200" cy="160" rx="122" ry="25"/>
+<path d="M78 160c0 62 34 108 74 108h96c40 0 74-46 74-108z" fill="url(#br)"/>
+<path d="M322 160c0 62-34 108-74 108h-40c50-14 78-56 84-100z" fill="#5a3a1a" opacity=".3"/>
+<path d="M82 186q118 34 236 0M86 198q114 34 228 0" fill="none" stroke="#6d4922" stroke-width="1.6" opacity=".6"/>
+<ellipse cx="200" cy="160" rx="122" ry="25" fill="#f3d59d"/><ellipse cx="200" cy="161" rx="115" ry="21" fill="url(#inn)"/></g>
+<g id="mallet"><path d="M388 34l-58 98" stroke="#b98a5b" stroke-width="9" stroke-linecap="round"/><path d="M345 107l-21 35" stroke="#e9e0d0" stroke-width="25" stroke-linecap="round"/></g>
+</svg></button>
+<p id="msg" role="status">Tap the bowl</p>
+<div class="bar"><button class="b" id="stop">Stop</button><button class="b" id="undo">Undo</button><button class="b" id="redo">Redo</button><button class="b" id="orig" aria-pressed="false">Hear Root</button></div>
+<label class="chk"><input type="checkbox" id="auto" checked>Ring after every change</label>
+</section>
+<div class="work">
+<section><h2>Start from</h2><div class="chips" id="starts"></div></section>
+<section><h2>Choose by ear</h2><p>A is your bowl as it is now, B is a small variation. Pick the one you like more and a new B appears.</p>
+<div class="ab"><div><button class="play" id="pa"><b>A</b>Play</button><button class="b" id="ka">Keep A</button></div><div><button class="play" id="pb"><b>B</b>Play</button><button class="b" id="kb">Switch to B</button></div></div>
+<p id="abmsg" role="status">Play both, then choose.</p></section>
+<section><h2>Shape it yourself</h2><p>The gold line on each slider marks your Root bowl.</p><div id="ctl"></div>
+<details id="tones"><summary>Volume of each tone</summary><p>A bowl sounds several tones at once. The lowest is the hum that lasts, and the higher ones colour the strike.</p><div id="lev"></div></details></section>
+<section><h2>Your favourites</h2><p>Save any you like. Choose one for the timer, then tell Claude in the project that you have picked.</p>
+<form class="save" id="form"><input id="name" maxlength="40" placeholder="Name this version" aria-label="Name this version" autocomplete="off"><button class="b main">Save</button></form>
+<ul id="list"></ul><p id="note" role="status"></p><button class="b" id="copy">Copy settings as text</button></section>
+</div></div>
+<script src="engine.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), {TIMER,SR,seconds}=Bowl, clone=p=>({...p,levels:[...p.levels]}), key=p=>JSON.stringify(p);
+const ROOT={...TIMER,attack:10.05,bright:-1.38,depth:.198,highs:1.004,mallet:1324,pitch:130.8,ring:12.24,room:.07788,size:1.331,spread:.996,tap:.008112}; // the Root bowl, the one everything is compared with
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem('bowl.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('bowl.'+k,JSON.stringify(v))}catch{}}};
+// ---- controls: [key, name, low, high, min, max, scale, how to say it]
+const pct=v=>Math.round(v*100)+'%', x1=v=>v.toFixed(2).replace(/0$/,'')+'×';
+const G=[
+['Tone',[['pitch','Pitch','Deep, large bowl','High, small bowl',100,480,'log',v=>Math.round(v)+' Hz'],
+ ['bright','Brightness','Dark','Bright',-12,6,'lin',v=>Math.abs(v)<.05?'neutral':(v>0?'+':'−')+Math.abs(v).toFixed(1)],
+ ['spread','Metal character','Tighter, closer tones','Wider, more bell-like',.8,1.2,'lin',x1]]],
+['Ringing',[['ring','Ring length','Short','Long',6,36,'log',v=>Math.round(v)+' s to silence'],
+ ['highs','High tones linger','Fade quickly','Ring on',.35,2.5,'log',x1]]],
+['Shimmer',[['shimmer','Shimmer speed','Slow breathing','Fast wobble',0,4,'sq',v=>v<.02?'still':v.toFixed(2)+' a second'],
+ ['depth','Shimmer depth','Steady','Strong pulsing',0,.5,'lin',v=>pct(v*2)]]],
+['Strike',[['attack','Softness of the start','Immediate','Swells in',1,250,'log',v=>Math.round(v)+' ms'],
+ ['tap','Mallet sound','None','Clear knock',0,.12,'sq',v=>pct(v/.12)],
+ ['mallet','Mallet hardness','Felt','Wood',500,6000,'log',v=>v<1100?'felt':v<2600?'leather':'wood']]],
+['Room',[['room','Echo','Dry, close by','Far away',0,.8,'sq',v=>pct(v/.8)],
+ ['size','Room size','Small room','Temple hall',.4,5,'log',v=>v.toFixed(1)+' s echo']]]];
+const D=G.flatMap(g=>g[1]), LV=['Lowest hum','Second','Third','Fourth','Highest'].map((n,i)=>[i,n,'Off','Loud',0,1.2,'sq',pct]);
+const to=(c,v)=>{const[,,,,a,b,s]=c;v=Math.min(b,Math.max(a,v));return s==='log'?Math.log(v/a)/Math.log(b/a):s==='sq'?Math.sqrt((v-a)/(b-a)):(v-a)/(b-a)};
+const from=(c,t)=>{const[,,,,a,b,s]=c;return +(s==='log'?a*(b/a)**t:s==='sq'?a+(b-a)*t*t:a+(b-a)*t).toPrecision(4)};
+const val=(p,k)=>typeof k==='number'?p.levels[k]:p[k], put=(p,k,v)=>{if(typeof k==='number')p.levels[k]=v;else p[k]=v};
+const clean=q=>{const p=clone(TIMER);if(q&&typeof q==='object')for(const c of [...D,...LV]){const v=typeof c[0]==='number'?q.levels?.[c[0]]:q[c[0]];if(typeof v==='number'&&isFinite(v))put(p,c[0],Math.min(c[5],Math.max(c[4],v)))}return p};
+const row=c=>`<div class="s"><label for="r-${c[0]}">${c[1]}<output id="o-${c[0]}" for="r-${c[0]}"></output></label><div class="t" style="--d:${to(c,val(ROOT,c[0]))}"><i></i><input type="range" id="r-${c[0]}" min="0" max="1" step="0.002"></div><small><span>${c[2]}</span><span>${c[3]}</span></small></div>`;
+$('ctl').innerHTML=G.map(([n,cs])=>`<div class="grp"><h3>${n}</h3>${cs.map(row).join('')}</div>`).join('');
+$('lev').innerHTML=LV.map(row).join('');
+const STARTS=[['Root',ROOT],['Deep and slow',{pitch:138,ring:28,bright:-2,shimmer:.3,depth:.28,attack:14,mallet:1100,size:2.6}],
+['Small and clear',{pitch:350,ring:16,bright:-1,highs:1.2,shimmer:.6,mallet:3000}],['Soft felt',{pitch:200,bright:-7,attack:45,tap:.004,mallet:800,highs:.8}],
+['Dry and close',{room:.02,size:.6,tap:.03,depth:.12}],['Temple hall',{pitch:180,ring:26,bright:-3,room:.42,size:4.2,attack:12}],['Pure hum',{bright:-12,attack:90,tap:0,depth:.35,shimmer:.25,ring:25}]]
+.map(([n,o])=>[n,clean({...TIMER,...o})]).sort((a,b)=>a[1].pitch-b[1].pitch);
+$('starts').innerHTML=STARTS.map((s,i)=>`<button class="b" data-i="${i}" id="start-${i}">${s[0]}</button>`).join('');
+
+// ---- sound
+let ctx,out,src=null,gain=null,an,endAt=0,idle=0,turn=0;
+const buf=new Float32Array(1024), cache=new Map(), wait={}; let wk=null,n=0;
+try{wk=new Worker('engine.js');wk.onmessage=e=>{wait[e.data.id]?.(e.data.x);delete wait[e.data.id]};
+ wk.onerror=()=>{wk=null;for(const i in wait){wait[i](null);delete wait[i]}}}catch{wk=null}
+function render(p){const k=key(p);if(cache.has(k))return cache.get(k);
+ const r=(wk?new Promise(ok=>{wait[++n]=ok;wk.postMessage({id:n,p})}):Promise.resolve(null)).then(x=>x||Bowl.render(p));
+ cache.set(k,r);if(cache.size>10)cache.delete(cache.keys().next().value);return r}
+function wake(){ // must run inside a tap
+ if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+  ctx=new AC();out=ctx.createGain();an=ctx.createAnalyser();an.fftSize=1024;out.connect(an);an.connect(ctx.destination)}
+ clearTimeout(idle);if(ctx.state!=='running')ctx.resume()}
+function sleepLater(){clearTimeout(idle);idle=setTimeout(()=>{if(ctx&&ctx.currentTime<endAt)return sleepLater();ctx?.suspend()},60000)}
+function hush(t=.12){if(!src)return;const s=src,g=gain,now=ctx.currentTime;src=null;g.gain.cancelScheduledValues(now);g.gain.setValueAtTime(1,now);g.gain.linearRampToValueAtTime(0,now+t);try{s.stop(now+t+.02)}catch{}}
+function say(t){$('msg').textContent=t}
+async function ring(p,label,who){
+ try{wake()}catch{say('This browser cannot play the sound.');return}
+ const mine=++turn;
+ let x;try{x=await render(clone(p))}catch{say('That version could not be made.');return}
+ if(ctx.state!=='running')await Promise.race([ctx.resume().catch(()=>{}),new Promise(r=>setTimeout(r,800))]);
+ if(mine!==turn)return;
+ if(ctx.state!=='running'){say('Tap the bowl to turn the sound on.');return}
+ const b=ctx.createBuffer(1,x.length,SR);b.copyToChannel(x,0);hush();
+ const s=ctx.createBufferSource(),g=ctx.createGain(),lead=.03;
+ s.buffer=b;s.connect(g);g.connect(out);s.start(ctx.currentTime+lead);src=s;gain=g;endAt=ctx.currentTime+lead+b.duration;
+ s.onended=()=>{if(src===s){src=null;mark();say('Tap the bowl')}};sleepLater();mark(who);
+ setTimeout(()=>{if(src!==s)return;say(label);$('stage').classList.remove('on');void $('stage').offsetWidth;$('stage').classList.add('on');glow()},lead*1000)}
+let raf=0;function glow(){cancelAnimationFrame(raf);const f=()=>{an.getFloatTimeDomainData(buf);let e=0;for(const v of buf)e+=v*v;$('glow').style.opacity=Math.min(1,Math.sqrt(e/buf.length)*4.5);if(src)raf=requestAnimationFrame(f);else $('glow').style.opacity=0};f()}
+function mark(w){$('pa').classList.toggle('now',w==='a');$('pb').classList.toggle('now',w==='b');$('orig').setAttribute('aria-pressed',w==='o')}
+$('stop').onclick=()=>{turn++;hush(.4);mark();say('Tap the bowl')};
+
+// ---- the current bowl, with undo
+let cur=clean(ls.get('cur',ROOT)), past=[], next=[], B=null, step=.16, pending=null;
+const ringCur=()=>ring(cur,'Your bowl');
+function draw(){for(const c of [...D,...LV]){const v=val(cur,c[0]),t=to(c,v),r=$('r-'+c[0]);if(document.activeElement!==r||Math.abs(r.value-t)>.003)r.value=t;r.style.setProperty('--v',t);const o=c[7](v);$('o-'+c[0]).textContent=o;r.setAttribute('aria-valuetext',o)}
+ $('size').style.transform=`scale(${Math.min(1.12,Math.max(.6,(222/cur.pitch)**.42)).toFixed(3)})`;
+ $('undo').disabled=!past.length;$('redo').disabled=!next.length;
+ STARTS.forEach((s,i)=>$('start-'+i).setAttribute('aria-pressed',key(s[1])===key(cur)))}
+function vary(){ // B: a few settings nudged, mostly the ones that are easiest to hear
+ const p=clone(cur),pool=[...D];for(let i=0;i<3;i++){const c=pool.splice(Math.random()*pool.length|0,1)[0];
+  const t=to(c,val(p,c[0]));let d=(Math.random()<.5?-1:1)*step*(.6+Math.random()*.8);if(t+d<0||t+d>1)d=-d;put(p,c[0],from(c,Math.min(1,Math.max(0,t+d))))}
+ B=p;render(clone(B))}
+function set(p,play){if(key(p)===key(cur))return;past.push(cur);if(past.length>100)past.shift();next=[];take(p,play)}
+function take(p,play){cur=clone(p);ls.set('cur',cur);draw();vary();$('abmsg').textContent='Play both, then choose.';if(play)ringCur()}
+const auto=()=>$('auto').checked;
+$('auto').checked=ls.get('auto',true);$('auto').onchange=()=>ls.set('auto',auto());
+$('bowl').onclick=ringCur;
+$('orig').onclick=()=>ring(ROOT,'Root','o');
+$('undo').onclick=()=>{next.push(cur);take(past.pop(),auto())};
+$('redo').onclick=()=>{past.push(cur);take(next.pop(),auto())};
+$('starts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=STARTS[b.dataset.i][1];step=.16;key(p)===key(cur)?ringCur():set(p,true)};
+for(const c of [...D,...LV]){const r=$('r-'+c[0]);
+ r.oninput=()=>{pending??=cur;const p=clone(cur);put(p,c[0],from(c,+r.value));cur=p;draw()};
+ r.onchange=()=>{if(!pending)return;const p=cur;cur=pending;pending=null;set(p,auto())}}
+$('pa').onclick=()=>{ring(cur,'A, your bowl','a')};
+$('pb').onclick=()=>{ring(B,'B, the variation','b')};
+$('ka').onclick=()=>{step=Math.max(.05,step*.92);vary();$('abmsg').textContent='Kept A. There is a new B to try.';ring(B,'B, a new variation','b')};
+$('kb').onclick=()=>{step=Math.min(.2,step*1.05);set(B,false);$('abmsg').textContent='B is now your bowl, as A. There is a new B to try.';ring(B,'B, a new variation','b')};
+addEventListener('keydown',e=>{if(e.code==='Space'&&!e.target.closest('button,input,summary')){e.preventDefault();ringCur()}
+ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'&&e.target.id!=='name'){e.preventDefault();$(e.shiftKey?'redo':'undo').click()}});
+
+// ---- favourites: kept in the artifact's database when it is there, and always in this browser
+let fav=ls.get('fav',[]), db=null;const note=t=>$('note').textContent=t;
+const keep=()=>ls.set('fav',fav);
+const same=f=>`${Math.round(f.recipe.pitch)} Hz, rings ${Math.round(f.recipe.ring)} s`;
+function list(){fav.sort((a,b)=>a.recipe.pitch-b.recipe.pitch||a.at-b.at);$('list').replaceChildren(...fav.map(f=>{const li=document.createElement('li'),s=document.createElement('span'),em=document.createElement('em');
+ s.textContent=f.name;em.textContent=same(f)+(f.pick?', chosen for the timer':'');s.append(em);li.append(s);
+ const b=(t,l,fn,on)=>{const x=document.createElement('button');x.className='b';x.textContent=t;x.setAttribute('aria-label',l+' '+f.name);if(on!==undefined)x.setAttribute('aria-pressed',on);x.onclick=fn;li.append(x)};
+ b('Play','Play',()=>ring(f.recipe,f.name));b('Edit','Load into the sliders',()=>{set(f.recipe,auto());note(f.name+' is now on the sliders.')});
+ b(f.pick?'Chosen':'Choose','Choose for the timer',()=>{const was=fav.filter(o=>o.pick&&o!==f);f.pick=!f.pick;was.forEach(o=>o.pick=false);[f,...was].forEach(push);keep();list();note(f.pick?f.name+' is your choice. Tell Claude in the project to put it in the timer.':'')},!!f.pick);
+ b('Delete','Delete',()=>{fav=fav.filter(o=>o.id!==f.id);gone.push(f.id);ls.set('gone',gone);keep();list();flush();
+  note('');const u=document.createElement('button');u.className='b';u.textContent='Undo';u.onclick=()=>{f.id=newId();fav.push(f);push(f);keep();list();note('Restored.')};$('note').append('Deleted '+f.name+'. ',u)});
+ return li}))}
+const newId=()=>'b'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+let gone=ls.get('gone',[]),busy=false;
+function push(f){f.dirty=(f.dirty||0)+1;keep();flush()}
+async function flush(){if(!db||busy)return;busy=true;try{
+ while(gone.length){await db.doc('bowls/'+gone[0]).delete();gone.shift();ls.set('gone',gone)}
+ let f;while(f=fav.find(o=>o.dirty)){const v=f.dirty;await db.doc('bowls/'+f.id).set({name:f.name,recipe:clone(f.recipe),pick:!!f.pick,at:f.at});if(f.dirty===v)f.dirty=0;keep()}
+}catch{note('Saved in this browser only for now.')}busy=false}
+$('name').value=ls.get('name','');$('name').oninput=e=>ls.set('name',e.target.value);
+$('form').onsubmit=e=>{e.preventDefault();const f={id:newId(),name:$('name').value.trim()||'Bowl '+(fav.length+1),recipe:clone(cur),pick:false,at:Date.now()};fav.push(f);$('name').value='';ls.set('name','');list();note('Saved '+f.name+'.');push(f)};
+$('copy').onclick=async()=>{const t=JSON.stringify(cur);try{await navigator.clipboard.writeText(t);note('Settings copied.')}catch{note(t)}};
+draw();vary();list();render(clone(cur));
+(async()=>{try{db=await window.claude?.use?.('db')}catch{}if(!db)return;await flush();
+ db.collection('bowls').onSnapshot(s=>{if(s.metadata?.fromCache)return;
+  const got=s.docs.map(d=>{const v=d.data();return{id:d.id,name:String(v.name||'Bowl'),recipe:clean(v.recipe),pick:!!v.pick,at:+v.at||0}}).filter(f=>!gone.includes(f.id));
+  const mine=fav.filter(f=>f.dirty);fav=[...got.filter(g=>!mine.some(m=>m.id===g.id)),...mine];keep();list()},()=>{})})();
+}
+</script></body></html>
