@@ -65,6 +65,7 @@ public class AppTest{
   com.sun.net.httpserver.HttpServer h=com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1",0),0);final java.util.List<String> asked=Collections.synchronizedList(new ArrayList<>());
   h.createContext("/",x->{String p=x.getRequestURI().getPath();asked.add(p);byte[] r=code>0&&p.equals("/latest/download/update.json")?("{\"code\":"+code+",\"name\":\"9.9\",\"size\":"+size+"}").getBytes():p.equals("/download/v9.9/timer-9.9.apk")?apk:null;x.sendResponseHeaders(r==null?404:200,r==null?-1:r.length);if(r!=null)x.getResponseBody().write(r);x.close();});h.start();
   Updater.releases="http://127.0.0.1:"+h.getAddress().getPort()+"/";WebView w=(WebView)get(a,"web");
+  idle();w.evaluateJavascript("",null);   // forget what the last tap ended with
   try{((MainActivity.Bridge)shadowOf(w).getJavascriptInterface("Native")).update();idle();String js="";for(int i=0;i<100;i++){Thread.sleep(50);idle();js=""+shadowOf(w).getLastEvaluatedJavascript();if(js.contains("nativeUpdate")&&js.endsWith(",false)"))break;}System.out.println("update: "+asked+" -> "+js);return js;}finally{h.stop(0);}}
  static Intent result(int id,int status){return new Intent().putExtra(android.content.pm.PackageInstaller.EXTRA_SESSION_ID,id).putExtra(android.content.pm.PackageInstaller.EXTRA_STATUS,status);}
  @Test public void updateNow()throws Exception{
