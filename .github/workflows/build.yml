@@ -1,0 +1,98 @@
+name: Build
+
+# Every push is built and tested. On the default branch, a version that is higher than the published one
+# is then signed and published as a release, which is where the app's "Update now" button looks.
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: timer-app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install the Android tools
+        run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends aapt zipalign dalvik-exchange ffmpeg
+      - uses: actions/cache@v6
+        with:
+          path: |
+            timer-app/lib
+            timer-app/test/work/jars
+          key: libs-${{ hashFiles('timer-app/get-libs.sh', 'timer-app/test/pom.xml') }}
+      - run: ./get-libs.sh
+      - run: python3 unpack.py
+      - run: ./build.sh web
+      - name: Test
+        run: test/run.sh
+      - name: Show the test output
+        if: failure()
+        run: tail -n 200 test/work/out*.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-app
+          path: timer-app/out/aligned.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    needs: build
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    concurrency: release
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: unsigned-app
+          path: timer-app/out
+      - run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends aapt apksigner
+      - name: Is this version new?
+        id: version
+        run: |
+          info=$(aapt dump badging timer-app/out/aligned.apk | head -1)
+          code=$(sed "s/.*versionCode='\([0-9]*\)'.*/\1/" <<<"$info"); name=$(sed "s/.*versionName='\([^']*\)'.*/\1/" <<<"$info")
+          if [ -n "$(gh release list --limit 1 --json tagName --jq '.[].tagName')" ]; then
+            last=$(gh release download --pattern update.json --output - | jq -e .code)
+          else last=0; fi
+          echo "This is $name ($code), published is number $last"
+          if [ "$code" -gt "$last" ]; then new=true; else new=false; echo "::notice::Nothing published: versionCode $code is not higher than $last. Raise it in AndroidManifest.xml to publish."; fi
+          printf '%s\n' "new=$new" "code=$code" "name=$name" >> "$GITHUB_OUTPUT"
+      - name: Sign
+        if: steps.version.outputs.new == 'true'
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          NAME: ${{ steps.version.outputs.name }}
+        run: |
+          # The secret is one line: the password, a space, and the key file in base64
+          [ -n "$SIGNING_KEY" ] || { echo "::error::The secret SIGNING_KEY is missing. See timer-app/README.md, Releasing an update."; exit 1; }
+          dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT; umask 077
+          read -r password key <<<"$SIGNING_KEY"
+          echo "$password" > "$dir/password.txt"; base64 -d <<<"$key" > "$dir/key.p12"
+          timer-app/sign.sh out/aligned.apk "$dir/key.p12" "$dir/password.txt" "$GITHUB_WORKSPACE/dist/timer-$NAME.apk"
+      - name: Publish
+        if: steps.version.outputs.new == 'true'
+        env:
+          CODE: ${{ steps.version.outputs.code }}
+          NAME: ${{ steps.version.outputs.name }}
+        run: |
+          cd dist
+          jq -n --argjson code "$CODE" --arg name "$NAME" --argjson size "$(stat -c %s "timer-$NAME.apk")" '{$code,$name,$size}' | tee update.json
+          gh release create "v$NAME" "timer-$NAME.apk" update.json --target "$GITHUB_SHA" --title "Timer $NAME" --generate-notes \
+            --notes "To install, open \`timer-$NAME.apk\` on an Android phone. If you already have version 1.16 or later, tap Update now in the app's settings instead."

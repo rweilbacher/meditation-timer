@@ -32,7 +32,7 @@ import org.json.JSONObject;
 
 /** The screen: shows the page in web/ from inside the app. The sound and the files are handled natively. */
 public class MainActivity extends Activity {
-    static final int EXPORT = 1, IMPORT = 2, CHOOSE = 3;
+    static final int EXPORT = 1, IMPORT = 2, CHOOSE = 3, SOURCE = 4;
     private WebView web;
     private boolean visible;
     private HandlerThread filesThread;
@@ -41,6 +41,10 @@ public class MainActivity extends Activity {
     private volatile Object wanted;      // the preview asked for last
     private final Runnable backup = new Runnable() { @Override public void run() { Store.backup(getApplicationContext()); tell("nativeBackup"); } };
     private final Runnable onChange = new Runnable() { @Override public void run() { tell("nativeChanged"); } };
+    private final Updater.Screen updates = new Updater.Screen() {
+        @Override public void update(String text, boolean busy) { tell("nativeUpdate", text, busy); }
+        @Override public boolean ask(Intent question) { if (!visible) return false; startActivity(question); return true; }
+    };
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -87,11 +91,16 @@ public class MainActivity extends Activity {
         if (Store.read(this, "asked").isEmpty() && !unlimited()) { Store.write(this, "asked", "1"); askUnlimited(); }   // once; later it is in Settings
     }
 
-    @Override protected void onStart() { super.onStart(); visible = true; if (web != null) web.onResume(); Player.listener = onChange; tell("nativeChanged"); tell("nativeBackup"); }
+    @Override protected void onStart() { super.onStart(); visible = true; if (web != null) web.onResume(); Player.listener = onChange; tell("nativeChanged"); tell("nativeBackup");
+        Updater.screen = updates;
+        Intent question = Updater.question();
+        if (question != null) startActivity(question);
+    }
     @Override protected void onStop() { visible = false; stopPreview(); if (web != null) web.onPause(); super.onStop(); }
 
     @Override protected void onDestroy() {
         if (Player.listener == onChange) Player.listener = null;
+        if (Updater.screen == updates) Updater.screen = null;
         filesThread.quitSafely();
         if (web != null) web.destroy();
         web = null;
@@ -147,6 +156,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onActivityResult(final int code, int result, final Intent data) {
+        if (code == SOURCE) { if (getPackageManager().canRequestPackageInstalls()) Updater.start(getApplicationContext()); return; }
         if (result != RESULT_OK || data == null || data.getData() == null) return;
         final Uri u = data.getData();
         final Context c = getApplicationContext();
@@ -243,6 +253,15 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void appInfo() { showAppInfo(); }
         @JavascriptInterface public void allowBattery() { askUnlimited(); }
+        @JavascriptInterface public String version() { return Updater.installed(MainActivity.this).versionName; }
+        /** Android first wants a yes to this app installing anything. That is asked before the download, because Android may close the app over it. */
+        @JavascriptInterface public void update() {
+            if (getPackageManager().canRequestPackageInstalls()) { Updater.start(getApplicationContext()); return; }
+            runOnUiThread(new Runnable() { @Override public void run() {
+                try { startActivityForResult(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())), SOURCE); }
+                catch (RuntimeException e) { tell("nativeSay", "Allow this app to install apps in the phone's settings."); }
+            } });
+        }
         @JavascriptInterface public String backupState() { return Store.read(MainActivity.this, "backup"); }
         @JavascriptInterface public void exportFile(String name) { pick(Intent.ACTION_CREATE_DOCUMENT, EXPORT, name); }
         @JavascriptInterface public void importFile() { pick(Intent.ACTION_OPEN_DOCUMENT, IMPORT, null); }
