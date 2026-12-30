@@ -50,13 +50,14 @@ padding:env(safe-area-inset-top,0px) 0 max(14px,env(safe-area-inset-bottom,0px))
 .below{min-height:118px;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:4px 16px}
 .below p{margin:0;color:var(--soft);font-size:18px}
 #ending{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:32px;padding:4px}
-/* The bar and the upright Track oval repeat the dial and the preset beside it: same left edge, same centre on the right */
-#ending div{width:min(max(140px,var(--d) - 107px),100vw - 214px);line-height:1.2;white-space:nowrap}#ending b{display:block;font-weight:500;font-size:18px}#ending small{color:var(--soft);font-size:15px}@media(max-width:350px){#ending small{font-size:12.5px}}
+/* Track continues the bar: the same lines go on after a small gap and end in the same half circle. The checkbox is centred below the selected preset */
+#ending div{width:min(max(140px,var(--d) - 99px),100vw - 214px);line-height:1.2;white-space:nowrap}#ending b{display:block;font-weight:500;font-size:18px}#ending small{color:var(--soft);font-size:15px}@media(max-width:350px){#ending small{font-size:12.5px}}
 #ending button{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:var(--pick);border:1.5px solid var(--edge)}
 #ending button:disabled{background:none;border-color:#0000;color:var(--soft);opacity:.45;cursor:default}
 #ending svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round}
-#setup{display:flex;align-items:center;gap:8px}
-#setup label{flex:none;align-self:stretch;width:42px;padding-top:5.5px;border:1.5px solid var(--line);border-radius:21px;display:grid;align-content:start;justify-items:center;gap:4px;font-size:13px;line-height:1;color:var(--soft);cursor:pointer}
+#setup{display:flex;align-items:center}
+#setup label{position:relative;flex:none;align-self:stretch;width:50px;padding-left:1px;display:grid;align-content:center;justify-items:center;gap:3px;font-size:13px;line-height:1;color:var(--soft);cursor:pointer}
+#setup label svg{position:absolute;left:-30px;top:50%;width:1px;height:1px;overflow:visible;fill:none;stroke:var(--line);stroke-miterlimit:6;pointer-events:none}
 #track{appearance:none;width:28px;height:28px;margin:0;border-radius:50%;border:1.5px solid var(--soft);background:var(--sheet);display:grid;place-items:center;cursor:pointer;touch-action:manipulation;transition:background .15s,border-color .15s}
 #track::before{content:"";width:16px;height:16px;background:var(--on);transform:scale(0);transition:transform .15s;clip-path:polygon(8% 53%,18% 43%,38% 63%,82% 17%,92% 27%,38% 83%)}
 #track:checked{background:var(--disc);border-color:var(--rim)}#track:checked::before{transform:none}
@@ -121,7 +122,7 @@ h2{margin:0;font-size:25px;font-weight:500}#bells h4:first-child{margin-top:4px}
 </div>
 <div class="below">
  <p id="msg" hidden></p>
- <div id="setup"><div id="ending" role="group" aria-label="Ending"><button id="less" aria-label="One round fewer"><svg viewBox="0 0 18 18"><path d="M3 9h12"/></svg></button><div aria-live="polite"><b id="endTxt"></b><small id="endSub"></small></div><button id="more" aria-label="One round more"><svg viewBox="0 0 18 18"><path d="M3 9h12M9 3v12"/></svg></button></div><label><input type="checkbox" id="track" aria-label="Track this sit in History">Track</label></div>
+ <div id="setup"><div id="ending" role="group" aria-label="Ending"><button id="less" aria-label="One round fewer"><svg viewBox="0 0 18 18"><path d="M3 9h12"/></svg></button><div aria-live="polite"><b id="endTxt"></b><small id="endSub"></small></div><button id="more" aria-label="One round more"><svg viewBox="0 0 18 18"><path d="M3 9h12M9 3v12"/></svg></button></div><label><input type="checkbox" id="track" aria-label="Track this sit in History">Track<svg aria-hidden="true"><path d="M17.89-29.5H50A29.5 29.5 0 0 1 50 29.5H17.89A34.5 34.5 0 0 0 17.89-29.5Z"/></svg></label></div>
  <div class="row" id="editRow" hidden><button class="btn" id="saveBtn">Save as preset</button><button class="btn main" id="doneBtn">Done</button></div>
  <div class="row" id="runRow" hidden><button class="btn" id="pauseBtn">Pause</button><button class="btn main" id="finBtn">Finish</button></div>
 </div>
