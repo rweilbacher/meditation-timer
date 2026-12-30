@@ -171,7 +171,7 @@ public class MainActivity extends Activity {
                     st.put("own", u.toString()).put("ownOk", true).put("ownName", place(u)).put("at", System.currentTimeMillis());
                     Store.write(c, "backup", st.toString());
                     tell("nativeBackup");
-                    tell("nativeSay", "Every sit will be copied there too.");
+                    tell("nativeSay", "Your history will be copied there too.");
                 }
             } catch (Exception e) {
                 Log.e("timer", "file " + code, e);
