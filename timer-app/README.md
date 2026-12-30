@@ -31,7 +31,7 @@ Never replace the original signing key: without it the app can only be removed a
 
 ## Testing
 
-Build first, then `test/run.sh`. It needs Maven and takes a minute or two. Run it with nothing else going on: some tests wait a fixed half second for sound and fail on a busy machine.
+Build first, then `test/run.sh`. It needs Maven and takes a minute or two. Some tests wait a fixed fraction of a second, so leave the machine otherwise idle.
 
 ## Changing the bells
 
