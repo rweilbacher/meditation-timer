@@ -50,10 +50,14 @@ padding:env(safe-area-inset-top,0px) 0 max(14px,env(safe-area-inset-bottom,0px))
 .below{min-height:118px;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:4px 16px}
 .below p{margin:0;color:var(--soft);font-size:18px}
 #ending{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:32px;padding:4px}
-#ending div{width:188px;line-height:1.2}#ending b{display:block;font-weight:500;font-size:18px}#ending small{color:var(--soft);font-size:15px}
+#ending div{width:min(188px,100vw - 224px);line-height:1.2}#ending b{display:block;font-weight:500;font-size:18px}#ending small{color:var(--soft);font-size:15px}
 #ending button{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:var(--pick)}
 #ending button:disabled{background:none;color:var(--soft);opacity:.45;cursor:default}
 #ending svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round}
+#setup{display:flex;align-items:center;gap:12px}
+#track{appearance:none;flex:none;width:58px;height:58px;margin:0;border-radius:50%;border:2px solid var(--soft);display:grid;place-items:center;cursor:pointer;touch-action:manipulation;transition:background .15s,border-color .15s}
+#track::before{content:"";width:28px;height:28px;background:var(--on);transform:scale(0);transition:transform .15s;clip-path:polygon(8% 53%,18% 43%,38% 63%,82% 17%,92% 27%,38% 83%)}
+#track:checked{background:var(--disc);border-color:var(--disc)}#track:checked::before{transform:none}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .btn{min-height:48px;padding:0 22px;border-radius:24px;border:1.5px solid var(--line);font-size:18px}
 .btn.main{background:var(--disc);border-color:var(--disc);color:var(--on)}
@@ -91,7 +95,7 @@ h2{margin:0;font-size:25px;font-weight:500}#bells h4:first-child{margin-top:4px}
 .opt.bell{min-height:54px;border-bottom:1px solid var(--line)}.opt.bell input{width:24px;height:24px;border-radius:50%;background:none}.opt.bell input:checked{border:7px solid var(--acc)}
 .opt input[type=checkbox]:checked{border-color:var(--acc);background:radial-gradient(circle at 33px 50%,var(--sheet) 8px,#0000 8.5px) var(--acc)}
 #toast{position:fixed;z-index:5;inset:auto 0 max(90px,env(safe-area-inset-bottom,0px));margin:0 auto;border:0;width:max-content;max-width:calc(100% - 32px);padding:4px 8px 4px 20px;border-radius:26px;background:var(--ink);color:var(--bg);display:none;align-items:center;gap:6px}
-#toast.top{inset:max(12px,env(safe-area-inset-top,0px)) 0 auto}#toast:popover-open{display:flex}#toast span{padding:9px 12px 9px 0}#toast button{min-height:44px;padding:0 14px;text-decoration:underline;text-underline-offset:4px}
+#toast.top{inset:max(12px,env(safe-area-inset-top,0px)) 0 auto}#toast:popover-open{display:flex}#toast span{padding:9px 12px 9px 0}#toast button{min-height:44px;white-space:nowrap;padding:0 14px;text-decoration:underline;text-underline-offset:4px}
 @media(max-height:500px){main{--d:min(40vw,58dvh)}.below{min-height:64px;grid-auto-flow:column}.stage{padding-top:28px}nav button{min-height:44px}nav span{display:inline;margin-right:8px}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 </style></head><body>
@@ -114,7 +118,7 @@ h2{margin:0;font-size:25px;font-weight:500}#bells h4:first-child{margin-top:4px}
 </div>
 <div class="below">
  <p id="msg" hidden></p>
- <div id="ending" role="group" aria-label="Ending"><button id="less" aria-label="One round fewer"><svg viewBox="0 0 18 18"><path d="M3 9h12"/></svg></button><div aria-live="polite"><b id="endTxt"></b><small id="endSub"></small></div><button id="more" aria-label="One round more"><svg viewBox="0 0 18 18"><path d="M3 9h12M9 3v12"/></svg></button></div>
+ <div id="setup"><div id="ending" role="group" aria-label="Ending"><button id="less" aria-label="One round fewer"><svg viewBox="0 0 18 18"><path d="M3 9h12"/></svg></button><div aria-live="polite"><b id="endTxt"></b><small id="endSub"></small></div><button id="more" aria-label="One round more"><svg viewBox="0 0 18 18"><path d="M3 9h12M9 3v12"/></svg></button></div><input type="checkbox" id="track" aria-label="Track this sit in History"></div>
  <div class="row" id="editRow" hidden><button class="btn" id="saveBtn">Save as preset</button><button class="btn main" id="doneBtn">Done</button></div>
  <div class="row" id="runRow" hidden><button class="btn" id="pauseBtn">Pause</button><button class="btn main" id="finBtn">Finish</button></div>
 </div>
@@ -127,9 +131,10 @@ h2{margin:0;font-size:25px;font-weight:500}#bells h4:first-child{margin-top:4px}
 
 <dialog id="settings" aria-labelledby="sh"><header><h2 id="sh">Settings</h2><button class="icon" data-close aria-label="Close"><svg viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15"/></svg></button></header>
 <div class="body"><h3 id="bh">Bell</h3><div id="ringRow" hidden><label for="ring">Ring for <b id="ringTxt"></b></label><input type="range" id="ring" min="3" max="20" step="1"></div><div id="bells" role="radiogroup" aria-labelledby="bh"></div><h3>Screen</h3><label class="opt"><span>Keep the screen on<small id="awakeNote">During a sit. Useful if the bell stops when your phone locks.</small></span><input type="checkbox" id="awake" role="switch"></label>
+<h3>History</h3><label class="opt"><span>Track sits by default<small>Sets the round checkbox on the main page. You can still change it for each sit.</small></span><input type="checkbox" id="trackAll" role="switch"></label>
 <div id="data" hidden><h3>Keep running with the screen off</h3>
 <div class="opt"><span>Background use<small><span id="freeTxt"></span> <span id="hitTxt"></span></small></span><button class="btn" id="freeBtn">Allow</button></div><h3>Your sits</h3>
-<div class="opt"><span>Automatic backup<small>To Documents/Meditation timer on this phone, after every sit. <span id="bkDocs"></span></small></span></div>
+<div class="opt"><span>Automatic backup<small>To Documents/Meditation timer on this phone, after every tracked sit. <span id="bkDocs"></span></small></span></div>
 <div class="opt"><span>Second copy<small id="bkOwn"></small></span><button class="btn" id="ownOff">Stop</button><button class="btn" id="ownBtn">Choose</button></div>
 <div class="row"><button class="btn" id="expBtn">Export</button><button class="btn" id="impBtn">Import</button></div></div></div></dialog>
 <div id="toast" popover="manual" role="status"><span></span><button hidden>Undo</button></div>
@@ -149,7 +154,7 @@ const GONE={'root-c':130.8,sacral:146.8,'solar-plexus':164.8,throat:196,crown:24
 const bell=()=>{const id=prefs.bell; if(BELLS.some(b=>b[0]===id))return id; const hz=GONE[id]; return (hz?PLAIN.reduce((a,b)=>Math.abs(Math.log(b[2]/hz))<Math.abs(Math.log(a[2]/hz))?b:a):PLAIN[0])[0]};
 
 // ---- saved things: this device first, then the person's private space in the artifact's database
-let prefs={presets:[5,7,10,15,30],T:10,awake:false,at:0,...store.get('prefs',{})};
+let prefs={presets:[5,7,10,15,30],T:10,awake:false,track:false,at:0,...store.get('prefs',{})};
 let sits=store.get('sits',{});              /* id -> one sit. start: ms since 1970, dur: seconds sat, T: minutes between bells, n: bells rung.
  From the app: stops and why (how often the phone stopped the app mid-sit and Android's note on the last time).
  Since 26 Dec 2026 also: end (ms), local (wall clock at the start), zone, off (minutes, as getTimezoneOffset), bell (id), hz,
@@ -204,7 +209,7 @@ function build(b,min,wait,rounds){
  const dv=new DataView(x.buffer); dv.setUint32(21,frames); dv.setUint32(25,bytes);
  for(let i=0;i<100;i++){const f=i/100*frames, g=segs.findLast(g=>g[0]<=f); x[29+i]=Math.min(255,(g[1]+(f-g[0])*g[2])/bytes*256|0)}
  return URL.createObjectURL(new Blob(parts,{type:'audio/mpeg'}))}
-const au=new Audio(), pv=new Audio(); au.loop=true; let pvUrl=''; const stopPv=()=>NAT?NAT.preview('',0):pv.pause(); let rounds=0, url='', ready='', prepT=0;
+const au=new Audio(), pv=new Audio(); au.loop=true; let pvUrl=''; const stopPv=()=>NAT?NAT.preview('',0):pv.pause(); let rounds=0, track=!!prefs.track, url='', ready='', prepT=0;
 // Players take a moment to start (longest with Bluetooth). Remember how long, and shorten the quiet part by it, so the bell lands 3 s after the tap.
 let lag=Math.min(1.5,Math.max(0,+store.get('lag',.3)||0)), wait=WAIT;
 function prep(){ clearTimeout(prepT); if(NAT)return; const b=bell(), need=rounds>1?[b,nextBell(b)]:[b], k=[b,prefs.T,lag,rounds].join('|'); if(S||ready===k)return; if(need.some(n=>!raw[n])){ready='';Promise.all(need.map(load)).then(prep).catch(()=>{});return} URL.revokeObjectURL(url); wait=Math.round((WAIT-lag)*HZ/60)*60/HZ; au.loop=!rounds; au.src=url=build(b,prefs.T,wait,rounds); au.load(); ready=k }
@@ -223,7 +228,7 @@ function read(){ // the track is: quiet seconds, bell, filler. So a sit is S.wai
  return{per,loops,total:Math.max(0,pos),rings:pos<0?0:Math.floor(pos/per)+1,into:pos<0?0:pos%per,since:pos%per,left:pos<0?(ct?-pos:Math.max(-pos,WAIT-(now()-S.start)/1000)):per-pos%per}}
 function start(){
  if(S)return; closeEdit(); recover();
- const tap=now(); stopPv(); prep(); S={start:tap,wait,rounds,bell:bell(),pauses:0,pausedMs:0,pAt:null,T:prefs.T,acc:0,since:null,loops:0,rings:0,hb:0,want:true,pos:0,quiet:WAIT,fresh:!!NAT}; draw();
+ const tap=now(); stopPv(); prep(); S={start:tap,wait,rounds,track,bell:bell(),pauses:0,pausedMs:0,pAt:null,T:prefs.T,acc:0,since:null,loops:0,rings:0,hb:0,want:true,pos:0,quiet:WAIT,fresh:!!NAT}; draw();
  if(NAT){startNative();return}
  const mine=S, go=()=>{ if(S!==mine||!S.want)return; if(!ready){const s=S;S=null;prep();S=s;S.wait=wait}
   au.play().catch(()=>{ if(S===mine){S=null;ready='';prepSoon();draw();toast('Your browser blocked the sound. Tap again to start.')} }) };
@@ -247,21 +252,24 @@ function record(s,{total,rings,done}){ const d=new Date(s.start), dur=Math.round
   local:`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`,zone,off:d.getTimezoneOffset(),
   bell:s.bell,hz,rounds:s.rounds,done:!!done,
   pauses:s.pauses-(s.pAt?1:0),paused:Math.round(s.pausedMs/1000)} } // finishing while paused is not a pause
-function finish(){ if(!S)return; if(NAT){NAT.stop();syncNative();return} const r=read(), {total}=r, rec=record(S,r); S=null; au.pause(); au.removeAttribute('src'); au.load(); URL.revokeObjectURL(url); url=ready=''; prepSoon();
- store.set('active',null); lock?.release().catch(()=>{}); lock=null; if(total>=MIN)rounds=0; draw();
- if(total>=MIN){addSit(rec);toast('Saved. You sat for '+span(total)+'.')}
+const nextSit=()=>{rounds=0;track=!!prefs.track}; // the checkbox goes back to its default after every sit
+function file(s,rec,yes,no){ if(s.track){addSit(rec);toast(yes)} else toast(no,()=>{addSit(rec);toast('Saved to History.')},'Track it') }
+function finish(){ if(!S)return; if(NAT){NAT.stop();syncNative();return} const was=S, r=read(), {total}=r, rec=record(S,r); S=null; au.pause(); au.removeAttribute('src'); au.load(); URL.revokeObjectURL(url); url=ready=''; prepSoon();
+ store.set('active',null); lock?.release().catch(()=>{}); lock=null; if(total>=MIN)nextSit(); draw();
+ if(total>=MIN)file(was,rec,'Saved. You sat for '+span(total)+'.','You sat for '+span(total)+'. Not tracked.');
  else toast('Under 20 seconds, so not saved.')}
 // ---- the Android app: a service plays the sit and goes on without this page. The page follows it, and files each sit when it ends.
 function startNative(){ S.wait=WAIT; S.pos=0; lag=0; const b=S.bell, file=k=>BELLS.find(x=>x[0]===k)[3]||k;
- const ok=NAT.play(JSON.stringify({start:S.start,T:S.T,rounds:S.rounds,bellId:b,bell:file(b),next:file(nextBell(b)),ring:ringFor(),wait:WAIT,title:S.rounds?S.rounds+' × '+S.T+' min':'Bell every '+(S.T===1?'minute':S.T+' minutes')}));
+ const ok=NAT.play(JSON.stringify({start:S.start,T:S.T,rounds:S.rounds,track:S.track,bellId:b,bell:file(b),next:file(nextBell(b)),ring:ringFor(),wait:WAIT,title:S.rounds?S.rounds+' × '+S.T+' min':'Bell every '+(S.T===1?'minute':S.T+' minutes')}));
  if(S)S.fresh=false; if(!ok){S=null;draw();toast('The sound did not start. Tap again.')} NAT.awake(!!S&&!!prefs.awake) }
-const fromNative=(s,x)=>Object.assign(s,{stops:x.stops||0,why:x.why||'',start:x.start,T:x.T,rounds:x.rounds||0,bell:x.bellId,wait:x.wait,pos:x.pos,want:!x.isPaused,since:x.isPaused?null:1,pauses:x.pauses,pausedMs:x.pausedMs,pAt:x.isPaused?x.pausedAt:null});
+const fromNative=(s,x)=>Object.assign(s,{stops:x.stops||0,why:x.why||'',start:x.start,T:x.T,rounds:x.rounds||0,track:x.track!==false,bell:x.bellId,wait:x.wait,pos:x.pos,want:!x.isPaused,since:x.isPaused?null:1,pauses:x.pauses,pausedMs:x.pausedMs,pAt:x.isPaused?x.pausedAt:null});
 function syncNative(){ if(!NAT)return; let x=null; try{x=JSON.parse(NAT.state()||'null')}catch{}
  if(x){ const fresh=!S, was=S?.want; S=fromNative(S||{acc:0,loops:0,rings:0},x); if(fresh){S.rings=read().rings;if(edit)edit=false;NAT.awake(!!prefs.awake)} if(fresh||was!==S.want){NAT.awake(!!prefs.awake&&S.want);draw()} return }
  if(S?.fresh)return;
  const had=S; S=null; let list=[]; try{list=JSON.parse(NAT.done()||'[]')}catch{}
  for(const d of list){ const s=fromNative({acc:0,loops:0,rings:0},d); S=s; const v=read(); S=null; const rec=record(s,v); if(d.cut)rec.cut=true; if(d.stops){rec.stops=d.stops;rec.why=d.why||''}
-  if(v.total>=MIN){ if(!Object.values(sits).some(o=>o.start===rec.start))addSit(rec); rounds=0; toast((d.cut?'Your last sit was cut off. Saved ':'Saved. You sat for ')+span(v.total)+'.'+(d.stops&&!d.cut?' The phone stopped the app '+(d.stops===1?'once':d.stops+' times')+', and it came back.':'')) }
+  if(v.total>=MIN){ const len=span(v.total)+'.', hit=d.stops&&!d.cut?' The phone stopped the app '+(d.stops===1?'once':d.stops+' times')+', and it came back.':''; nextSit();
+   if(!Object.values(sits).some(o=>o.start===rec.start))file(s,rec,(d.cut?'Your last sit was cut off. Saved ':'Saved. You sat for ')+len+hit,(d.cut?'Your last sit was cut off after ':'You sat for ')+len+' Not tracked.'+hit) }
   else toast('Under 20 seconds, so not saved.') }
  if(list.length)NAT.clearDone(); if(had){NAT.awake(false);draw()} }
 window.nativeChanged=()=>{syncNative();tick();pulse()};
@@ -271,7 +279,7 @@ window.nativeBackup=()=>drawBackup();
 window.nativeImport=text=>{ let d; try{d=JSON.parse(text)}catch{} const from=d?.sits; if(d?.app!=='meditation-timer'||!from||typeof from!=='object'){toast('That is not a backup from this timer.');return}
  const have=new Set(Object.values(sits).filter(s=>!s.del).map(s=>s.start)), empty=!have.size; let n=0;
  for(const [id,s] of Object.entries(from)){ if(!s||s.del||!Number.isFinite(s.start)||!Number.isFinite(s.dur)||have.has(s.start))continue; const {up,del,...v}=s; sits[/^[\w-]{1,40}$/.test(id)&&!sits[id]?id:'s-'+s.start.toString(36)]=v; have.add(s.start); n++ }
- const q=d.prefs; if(empty&&q&&Array.isArray(q.presets)&&q.presets.every(m=>Number.isInteger(m)&&m>0&&m<100)&&Number.isInteger(q.T)&&q.T>0&&q.T<100){prefs={...prefs,presets:q.presets,T:q.T,bell:q.bell,ring:q.ring,awake:!!q.awake};savePrefs();drawAll()}
+ const q=d.prefs; if(empty&&q&&Array.isArray(q.presets)&&q.presets.every(m=>Number.isInteger(m)&&m>0&&m<100)&&Number.isInteger(q.T)&&q.T>0&&q.T<100){prefs={...prefs,presets:q.presets,T:q.T,bell:q.bell,ring:q.ring,awake:!!q.awake,track:!!q.track};track=prefs.track;savePrefs();drawAll()}
  saveSits(); toast(n?'Added '+n+(n===1?' sit.':' sits.'):'Nothing new in that file.') };
 function drawBackup(){ if(!NAT)return;
  let ok={}; try{ok=JSON.parse(NAT.access())}catch{} const free=ok.battery&&ok.background, hit=Object.values(sits).filter(s=>!s.del&&(s.stops||s.cut)).sort((a,b)=>b.start-a.start)[0];
@@ -280,7 +288,7 @@ function drawBackup(){ if(!NAT)return;
  $('setHint').hidden=free;
  put($('hitTxt'),hit?`On ${new Date(hit.start).toLocaleDateString([],{day:'numeric',month:'short'})} the phone stopped the app during a sit${hit.cut?', and the sit ended there':', and it came back'}.`:''); let b={}; try{b=JSON.parse(NAT.backupState()||'{}')}catch{}
  const at=b.at?new Date(b.at).toLocaleString([],{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
- put($('bkDocs'),!at?'Starts after your first sit':b.docsOk===false?'The last copy did not work':'Last copied '+at);
+ put($('bkDocs'),!at?'Starts after your first tracked sit':b.docsOk===false?'The last copy did not work':'Last copied '+at);
  put($('bkOwn'),!b.own?'For example Google Drive':b.ownOk===false?'The last copy did not work. Choose again':'Copying to '+(b.ownName||'your chosen file')); $('ownBtn').textContent=b.own?'Change':'Choose'; $('ownOff').hidden=!b.own }
 function recover(){if(NAT)return;const a=store.get('active',null);if(a){store.set('active',null);const t=a.sit||{start:a.start,dur:Math.round(a.total),T:a.T,n:a.n};if(t.dur>=MIN){addSit({...t,cut:true});return t}}}
 if(!NAT){const a=store.get('active',null); if(a)setTimeout(()=>{const b=store.get('active',null);if(!S&&b&&b.hb===a.hb){const r=recover();if(r)toast('Your last sit was cut off. Saved '+span(r.dur)+'.')}},7000)}
@@ -303,7 +311,7 @@ function tick(){ if(NAT)syncNative(); if(!S)return; const r=read();
  put($('num'),r.rings?clock(r.left):String(S.quiet=Math.max(1,Math.min(S.quiet??WAIT,Math.ceil(r.left))))); progress(100-100*r.into/r.per);
  put($('unit'),r.done?'finished':!S.want?'paused':!r.rings?'starting':r.rings===S.rounds?'until the final bell':'until the next bell');
  put($('msg'),r.done?'You sat for '+lengthOf(r.total):r.rings?(S.want?'Sitting for ':'Paused at ')+span(r.total)+', '+(S.rounds?'round '+Math.min(r.rings,S.rounds)+' of '+S.rounds:r.rings+(r.rings===1?' bell':' bells')):'Settle in');
- if(!NAT&&now()-S.hb>4000){S.hb=now();store.set('active',{hb:S.hb,sit:record(S,r)})}}
+ if(!NAT&&S.track&&now()-S.hb>4000){S.hb=now();store.set('active',{hb:S.hb,sit:record(S,r)})}}
 // In the app nothing ticks unless a sit is running on a screen that is on. The web page has to tick in the background too, to remember a sit.
 let beat=0; function pulse(){ const on=NAT?!!S&&S.want&&!document.hidden:!!S; if(on&&!beat)beat=setInterval(()=>{tick();pulse()},100); else if(!on&&beat){clearInterval(beat);beat=0} }
 
@@ -311,7 +319,7 @@ let beat=0; function pulse(){ const on=NAT?!!S&&S.want&&!document.hidden:!!S; if
 function draw(){
  pulse();
  app.classList.toggle('run',!!S);
- $('msg').hidden=!S&&!edit; $('ending').hidden=!!S||edit; $('editRow').hidden=!edit; $('runRow').hidden=!S;
+ $('msg').hidden=!S&&!edit; $('setup').hidden=!!S||edit; $('track').checked=track; $('editRow').hidden=!edit; $('runRow').hidden=!S;
  $('go').hidden=edit; $('wheels').hidden=!edit;
  if(S){put($('pauseBtn'),S.want?'Pause':'Resume');$('go').setAttribute('aria-label',S.want?'Pause':'Resume');tick();return}
  const top=maxRounds(); if(rounds>top)rounds=top; $('less').disabled=!rounds; $('more').disabled=rounds>=top;
@@ -347,7 +355,7 @@ $('chips').addEventListener('click',e=>{if(e.detail===0&&e.target.dataset.m&&!S)
 $('chips').addEventListener('keydown',e=>{const d={ArrowDown:1,ArrowUp:-1}[e.key];if(d&&!S){e.preventDefault();slideTo(Math.round(pGoal)+d);$('chips').children[pGoal]?.focus()}});
 let pWheel=0;$('side').addEventListener('wheel',e=>{e.preventDefault();if(S||!e.deltaY||now()-pWheel<90)return;pWheel=now();slideTo(Math.round(pGoal)+Math.sign(e.deltaY))},{passive:false});
 const railSize=new ResizeObserver(arc); railSize.observe($('side')); railSize.observe(dial);
-function drawAll(){drawChips();$('awake').checked=!!prefs.awake;$('bell-'+bell()).checked=true;drawRing();if(edit)setWheels();draw()}
+function drawAll(){drawChips();$('awake').checked=!!prefs.awake;$('trackAll').checked=!!prefs.track;$('bell-'+bell()).checked=true;drawRing();if(edit)setWheels();draw()}
 
 // ---- minute wheels
 const W=[...document.querySelectorAll('.wheel')].map(el=>({el,pos:0,v:0,raf:0}));
@@ -387,13 +395,14 @@ $('go').addEventListener('keydown',e=>{if(!S&&/^Arrow(Up|Down)$/.test(e.key)){e.
 $('doneBtn').onclick=closeEdit;
 const maxRounds=()=>Math.min(99,Math.floor(720/prefs.T)); // twelve hours at most: the whole sit is one track
 for(const [id,d] of [['less',-1],['more',1]])$(id).onclick=()=>{if(S)return;rounds=Math.max(0,Math.min(maxRounds(),rounds+d));try{navigator.vibrate?.(4)}catch{}draw()};
+$('track').onchange=e=>{track=e.target.checked;try{navigator.vibrate?.(4)}catch{}};
 $('saveBtn').onclick=()=>{const T=prefs.T,had=prefs.presets.includes(T);prefs.presets=had?prefs.presets.filter(m=>m!==T):[...prefs.presets,T];savePrefs();drawChips();draw();
  if(had)toast('Removed the '+T+'-minute preset',()=>{if(!prefs.presets.includes(T)){prefs.presets=[...prefs.presets,T];savePrefs();drawChips();draw()}})};
 $('pauseBtn').onclick=()=>S&&(S.want?pause():resume()); $('finBtn').onclick=finish;
 
 // ---- sheets
 const toastEl=$('toast');let toastT;
-function toast(t,undo){clearTimeout(toastT);try{toastEl.hidePopover()}catch{}toastEl.firstElementChild.textContent=t;const b=toastEl.lastElementChild;b.hidden=!undo;b.onclick=()=>{undo?.();try{toastEl.hidePopover()}catch{}};
+function toast(t,undo,label="Undo"){clearTimeout(toastT);try{toastEl.hidePopover()}catch{}toastEl.firstElementChild.textContent=t;const b=toastEl.lastElementChild;b.hidden=!undo;b.textContent=label;b.onclick=()=>{try{toastEl.hidePopover()}catch{}undo?.()};
  const host=document.querySelector('dialog[open]')||document.body;host.append(toastEl);toastEl.classList.toggle('top',host===document.body);try{toastEl.showPopover()}catch{}toastT=setTimeout(()=>{try{toastEl.hidePopover()}catch{}},undo?6000:4000)}
 for(const d of document.querySelectorAll('dialog')){d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-close]'))d.close()});d.addEventListener('close',()=>{stopPv();document.body.append(toastEl)})}
 $('histBtn').onclick=()=>{drawHist();$('hist').showModal()};
@@ -410,6 +419,7 @@ $('bells').addEventListener('click',e=>{const k=e.target.value;if(!k)return;if(b
 if(NAT){$('data').hidden=$('ringRow').hidden=false;$('bh').style.cssText='font-size:20px;color:var(--ink)';$('awakeNote').textContent='During a sit. The bell rings either way.';$('ownBtn').onclick=()=>NAT.chooseBackup();$('ownOff').onclick=()=>NAT.forgetBackup();$('impBtn').onclick=()=>NAT.importFile();
  $('expBtn').onclick=()=>{const d=new Date();NAT.exportFile(`meditation-timer-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`)}}
 $('awake').onchange=e=>{prefs.awake=e.target.checked;savePrefs()};
+$('trackAll').onchange=e=>{track=prefs.track=e.target.checked;savePrefs();draw()};
 
 const dayKey=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()};
 const when=s=>Number.isFinite(s.off)?s.start+(new Date(s.start).getTimezoneOffset()-s.off)*60000:s.start; // the clock where the sit happened
@@ -428,7 +438,7 @@ function drawHist(){
  $('week').innerHTML=wk.map(([d,v])=>`<div title="${new Date(d).toLocaleDateString()}: ${span(v)}">${v?(v<60?"&lt;1":Math.floor(v/60)):''}<i style="height:${v?Math.max(3,v/top*100):0}px"></i></div>`).join('');
  $('days').innerHTML=wk.map(([d])=>`<span>${new Date(d).toLocaleDateString(undefined,{weekday:'short'})}</span>`).join('');
  const L=$('list');L.replaceChildren();let last=null;
- if(none){const p=document.createElement('p');p.textContent='Your sits will show up here after you press Finish.';L.append(p)}
+ if(none){const p=document.createElement('p');p.textContent='Sits you track will show up here. To track one, check the circle beside the ending before you start.';L.append(p)}
  for(const [id,s] of all){const k=dayKey(when(s));if(k!==last){last=k;const h=document.createElement('h3');h.textContent=k===back(0)?'Today':k===back(1)?'Yesterday':new Date(k).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:new Date(k).getFullYear()===new Date().getFullYear()?undefined:'numeric'});L.append(h)}
   const r=document.createElement('div');r.className='sit';r.innerHTML='<b></b><span></span><button class="icon" aria-label="Delete this sit"><svg viewBox="0 0 18 18"><path d="M4 4l10 10M14 4L4 14"/></svg></button>';
   r.children[0].textContent=span(s.dur);r.children[1].textContent=hm(when(s))+', '+(s.rounds?s.rounds+' × '+s.T+' min':'bell every '+s.T+' min');r.children[2].onclick=()=>delSit(id);L.append(r)}}
