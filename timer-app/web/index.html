@@ -56,7 +56,7 @@ padding:env(safe-area-inset-top,0px) 0 max(14px,env(safe-area-inset-bottom,0px))
 #ending button:disabled{background:none;border-color:#0000;color:var(--soft);opacity:.45;cursor:default}
 #ending svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round}
 #setup{display:flex;align-items:center;gap:8px}
-#setup label{flex:none;width:50px;height:72px;border:1.5px solid var(--line);border-radius:25px;display:grid;align-content:center;justify-items:center;gap:4px;font-size:14px;line-height:1;color:var(--soft);cursor:pointer}
+#setup label{flex:none;align-self:stretch;width:42px;padding-top:5.5px;border:1.5px solid var(--line);border-radius:21px;display:grid;align-content:start;justify-items:center;gap:4px;font-size:13px;line-height:1;color:var(--soft);cursor:pointer}
 #track{appearance:none;width:28px;height:28px;margin:0;border-radius:50%;border:1.5px solid var(--soft);background:var(--sheet);display:grid;place-items:center;cursor:pointer;touch-action:manipulation;transition:background .15s,border-color .15s}
 #track::before{content:"";width:16px;height:16px;background:var(--on);transform:scale(0);transition:transform .15s;clip-path:polygon(8% 53%,18% 43%,38% 63%,82% 17%,92% 27%,38% 83%)}
 #track:checked{background:var(--disc);border-color:var(--rim)}#track:checked::before{transform:none}
