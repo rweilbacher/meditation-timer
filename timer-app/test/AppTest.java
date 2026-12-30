@@ -60,6 +60,31 @@ public class AppTest{
   double p=new JSONObject(Player.state()).getDouble("pos");assertNull("no audio track while paused",get(s.get(),"track"));Thread t=sound();assertEquals(Thread.State.WAITING,t.getState());assertEquals(0,alarms().size());assertFalse(((android.os.PowerManager.WakeLock)get(s.get(),"wake")).isHeld());File f=new File(c.getFilesDir(),"active.json");long m=f.lastModified();Thread.sleep(1200);assertEquals(m,f.lastModified());assertEquals(p,new JSONObject(Player.state()).getDouble("pos"),0);
   s.withIntent(new Intent(c,Player.class).setAction(Player.RESUME)).startCommand(0,3);Thread.sleep(300);assertNotNull(get(s.get(),"track"));double q=new JSONObject(Player.state()).getDouble("pos");assertTrue(p+" "+q,q>=p);System.out.println("paused at "+p+", went on from there: "+(q>=p));
   Player.end(c);s.destroy();Thread.sleep(200);assertNull("no thread after a sit",sound());assertEquals(0,alarms().size());assertFalse(((android.os.PowerManager.WakeLock)get(s.get(),"wake")).isHeld());assertNotNull(shadowOf((Application)c).getNextStoppedService());Store.clearDone(c);}
+ /** Taps the button with a pretend GitHub that has the given version. Returns what the page was told last. */
+ String tapUpdate(MainActivity a,int code,byte[] apk,int size)throws Exception{
+  com.sun.net.httpserver.HttpServer h=com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1",0),0);final java.util.List<String> asked=Collections.synchronizedList(new ArrayList<>());
+  h.createContext("/",x->{String p=x.getRequestURI().getPath();asked.add(p);byte[] r=code>0&&p.equals("/latest/download/update.json")?("{\"code\":"+code+",\"name\":\"9.9\",\"size\":"+size+"}").getBytes():p.equals("/download/v9.9/timer-9.9.apk")?apk:null;x.sendResponseHeaders(r==null?404:200,r==null?-1:r.length);if(r!=null)x.getResponseBody().write(r);x.close();});h.start();
+  Updater.releases="http://127.0.0.1:"+h.getAddress().getPort()+"/";WebView w=(WebView)get(a,"web");
+  try{((MainActivity.Bridge)shadowOf(w).getJavascriptInterface("Native")).update();idle();String js="";for(int i=0;i<100;i++){Thread.sleep(50);idle();js=""+shadowOf(w).getLastEvaluatedJavascript();if(js.contains("nativeUpdate")&&js.endsWith(",false)"))break;}System.out.println("update: "+asked+" -> "+js);return js;}finally{h.stop(0);}}
+ static Intent result(int id,int status){return new Intent().putExtra(android.content.pm.PackageInstaller.EXTRA_SESSION_ID,id).putExtra(android.content.pm.PackageInstaller.EXTRA_STATUS,status);}
+ @Test public void updateNow()throws Exception{
+  ActivityController<MainActivity> ac=Robolectric.buildActivity(MainActivity.class).setup();MainActivity a=ac.get();WebView w=(WebView)get(a,"web");MainActivity.Bridge b=(MainActivity.Bridge)shadowOf(w).getJavascriptInterface("Native");idle();while(shadowOf(a).getNextStartedActivity()!=null);
+  android.content.pm.PackageInstaller all=c.getPackageManager().getPackageInstaller();assertEquals(Updater.installed(c).versionName,b.version());
+  // not allowed to install yet: ask, download nothing
+  shadowOf(c.getPackageManager()).setCanRequestPackageInstalls(false);b.update();idle();assertEquals("android.settings.MANAGE_UNKNOWN_APP_SOURCES",shadowOf(a).getNextStartedActivity().getAction());assertEquals(0,all.getMySessions().size());
+  shadowOf(c.getPackageManager()).setCanRequestPackageInstalls(true);byte[] apk=new byte[300000];new Random(1).nextBytes(apk);int mine=(int)Updater.installed(c).getLongVersionCode();
+  assertTrue(tapUpdate(a,0,apk,1).contains("No update has been published"));
+  assertTrue(tapUpdate(a,mine,apk,apk.length).contains("newest version"));assertEquals(0,all.getMySessions().size());
+  assertTrue("cut off",tapUpdate(a,mine+1,apk,apk.length+5).contains("could not be downloaded"));assertEquals(0,all.getMySessions().size());
+  // a sit that runs is never cut off by an update
+  forget();Player.begin(c,SPEC);assertTrue(tapUpdate(a,mine+1,apk,apk.length).contains("Finish your sit"));assertEquals(0,all.getMySessions().size());Player.end(c);svc().startCommand(0,1).destroy();Store.clearDone(c);
+  assertTrue(tapUpdate(a,mine+1,apk,apk.length).contains("Installing version 9.9"));java.lang.reflect.Field f=Updater.class.getDeclaredField("current");f.setAccessible(true);int id=f.getInt(null);assertTrue(id>=0);
+  // Android's question: shown at once if the screen is in front, otherwise when it comes back. One for an earlier attempt is ignored.
+  Updater u=new Updater();Intent q=new Intent("question");idle();while(shadowOf(a).getNextStartedActivity()!=null);
+  u.onReceive(c,result(id+1,-1).putExtra(Intent.EXTRA_INTENT,q));assertNull(shadowOf(a).getNextStartedActivity());
+  u.onReceive(c,result(id,-1).putExtra(Intent.EXTRA_INTENT,q));assertEquals("question",shadowOf(a).getNextStartedActivity().getAction());
+  ac.pause().stop();u.onReceive(c,result(id,-1).putExtra(Intent.EXTRA_INTENT,q));assertNull(shadowOf(a).getNextStartedActivity());ac.restart().start().resume();assertEquals("question",shadowOf(a).getNextStartedActivity().getAction());
+  u.onReceive(c,result(id,android.content.pm.PackageInstaller.STATUS_FAILURE_ABORTED));idle();assertTrue(shadowOf(w).getLastEvaluatedJavascript().contains("was not installed"));ac.pause().stop().destroy();}
  @Test public void screenMemoryTaken()throws Exception{ActivityController<MainActivity> ac=Robolectric.buildActivity(MainActivity.class).setup();MainActivity a=ac.get();WebView w=(WebView)get(a,"web");ac.pause().stop();assertTrue(shadowOf(w).getWebViewClient().onRenderProcessGone(w,null));assertTrue(a.isFinishing());ac.destroy();}
  @Test public void screenAndFiles()throws Exception{
   ActivityController<MainActivity> ac=Robolectric.buildActivity(MainActivity.class).setup();MainActivity a=ac.get();WebView w=(WebView)get(a,"web");assertEquals("file:///android_asset/index.html",shadowOf(w).getLastLoadedUrl());
