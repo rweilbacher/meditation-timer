@@ -60,6 +60,7 @@ padding:env(safe-area-inset-top,0px) 0 max(14px,env(safe-area-inset-bottom,0px))
 #track:checked{background:var(--disc);border-color:var(--disc)}#track:checked::before{transform:none}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .btn{min-height:48px;padding:0 22px;border-radius:24px;border:1.5px solid var(--line);font-size:18px}
+.btn:disabled{opacity:.45;cursor:default}
 .btn.main{background:var(--disc);border-color:var(--disc);color:var(--on)}
 nav{display:grid;grid-template-columns:1fr 1fr;max-width:520px;width:100%;margin:auto;padding:0 16px;transition:opacity .4s}
 nav button{min-height:58px;border-top:1.5px solid var(--line);text-align:left;line-height:1.2;padding:6px 4px}
@@ -136,7 +137,8 @@ h2{margin:0;font-size:25px;font-weight:500}#bells h4:first-child{margin-top:4px}
 <div class="opt"><span>Background use<small><span id="freeTxt"></span> <span id="hitTxt"></span></small></span><button class="btn" id="freeBtn">Allow</button></div><h3>Your sits</h3>
 <div class="opt"><span>Automatic backup<small>To Documents/Meditation timer on this phone, after every tracked sit. <span id="bkDocs"></span></small></span></div>
 <div class="opt"><span>Second copy<small id="bkOwn"></small></span><button class="btn" id="ownOff">Stop</button><button class="btn" id="ownBtn">Choose</button></div>
-<div class="row"><button class="btn" id="expBtn">Export</button><button class="btn" id="impBtn">Import</button></div></div></div></dialog>
+<div class="row"><button class="btn" id="expBtn">Export</button><button class="btn" id="impBtn">Import</button></div>
+<h3>App</h3><div class="opt"><span>Update<small id="updTxt" role="status"></small></span><button class="btn" id="updBtn">Update now</button></div></div></div></dialog>
 <div id="toast" popover="manual" role="status"><span></span><button hidden>Undo</button></div>
 
 <script>
@@ -276,6 +278,7 @@ window.nativeChanged=()=>{syncNative();tick();pulse()};
 window.nativeSay=t=>toast(t);
 window.nativeBack=()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return true} if(edit){closeEdit();return true} return false};
 window.nativeBackup=()=>drawBackup();
+window.nativeUpdate=(t,busy)=>{$('updTxt').textContent=t;$('updBtn').disabled=busy};
 window.nativeImport=text=>{ let d; try{d=JSON.parse(text)}catch{} const from=d?.sits; if(d?.app!=='meditation-timer'||!from||typeof from!=='object'){toast('That is not a backup from this timer.');return}
  const have=new Set(Object.values(sits).filter(s=>!s.del).map(s=>s.start)), empty=!have.size; let n=0;
  for(const [id,s] of Object.entries(from)){ if(!s||s.del||!Number.isFinite(s.start)||!Number.isFinite(s.dur)||have.has(s.start))continue; const {up,del,...v}=s; sits[/^[\w-]{1,40}$/.test(id)&&!sits[id]?id:'s-'+s.start.toString(36)]=v; have.add(s.start); n++ }
@@ -417,6 +420,7 @@ $('bells').addEventListener('click',e=>{const k=e.target.value;if(!k)return;if(b
  if(NAT){NAT.preview(k,ringFor());return}
  load(k).then(a=>{if(!$('settings').open||bell()!==k)return;URL.revokeObjectURL(pvUrl);pv.src=pvUrl=URL.createObjectURL(new Blob([minute.subarray(0,25*24),a],{type:'audio/mpeg'}));return pv.play()}).catch(e=>e?.name!=='AbortError'&&toast('That bell did not play. Tap it again.'))});
 if(NAT){$('data').hidden=$('ringRow').hidden=false;$('bh').style.cssText='font-size:20px;color:var(--ink)';$('awakeNote').textContent='During a sit. The bell rings either way.';$('ownBtn').onclick=()=>NAT.chooseBackup();$('ownOff').onclick=()=>NAT.forgetBackup();$('impBtn').onclick=()=>NAT.importFile();
+ $('updTxt').textContent='You have version '+NAT.version()+'.';$('updBtn').onclick=()=>NAT.update();
  $('expBtn').onclick=()=>{const d=new Date();NAT.exportFile(`meditation-timer-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`)}}
 $('awake').onchange=e=>{prefs.awake=e.target.checked;savePrefs()};
 $('trackAll').onchange=e=>{track=prefs.track=e.target.checked;savePrefs();draw()};
