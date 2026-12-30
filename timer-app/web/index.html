@@ -55,8 +55,9 @@ padding:env(safe-area-inset-top,0px) 0 max(14px,env(safe-area-inset-bottom,0px))
 #ending button:disabled{background:none;color:var(--soft);opacity:.45;cursor:default}
 #ending svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round}
 #setup{display:flex;align-items:center;gap:12px}
-#track{appearance:none;flex:none;width:58px;height:58px;margin:0;border-radius:50%;border:2px solid var(--soft);display:grid;place-items:center;cursor:pointer;touch-action:manipulation;transition:background .15s,border-color .15s}
-#track::before{content:"";width:28px;height:28px;background:var(--on);transform:scale(0);transition:transform .15s;clip-path:polygon(8% 53%,18% 43%,38% 63%,82% 17%,92% 27%,38% 83%)}
+#setup label{flex:none;width:58px;display:grid;justify-items:center;gap:2px;font-size:15px;line-height:1.1;color:var(--soft);cursor:pointer}
+#track{appearance:none;width:46px;height:46px;margin:0;border-radius:50%;border:2px solid var(--soft);display:grid;place-items:center;cursor:pointer;touch-action:manipulation;transition:background .15s,border-color .15s}
+#track::before{content:"";width:23px;height:23px;background:var(--on);transform:scale(0);transition:transform .15s;clip-path:polygon(8% 53%,18% 43%,38% 63%,82% 17%,92% 27%,38% 83%)}
 #track:checked{background:var(--disc);border-color:var(--disc)}#track:checked::before{transform:none}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .btn{min-height:48px;padding:0 22px;border-radius:24px;border:1.5px solid var(--line);font-size:18px}
@@ -119,7 +120,7 @@ h2{margin:0;font-size:25px;font-weight:500}#bells h4:first-child{margin-top:4px}
 </div>
 <div class="below">
  <p id="msg" hidden></p>
- <div id="setup"><div id="ending" role="group" aria-label="Ending"><button id="less" aria-label="One round fewer"><svg viewBox="0 0 18 18"><path d="M3 9h12"/></svg></button><div aria-live="polite"><b id="endTxt"></b><small id="endSub"></small></div><button id="more" aria-label="One round more"><svg viewBox="0 0 18 18"><path d="M3 9h12M9 3v12"/></svg></button></div><input type="checkbox" id="track" aria-label="Track this sit in History"></div>
+ <div id="setup"><div id="ending" role="group" aria-label="Ending"><button id="less" aria-label="One round fewer"><svg viewBox="0 0 18 18"><path d="M3 9h12"/></svg></button><div aria-live="polite"><b id="endTxt"></b><small id="endSub"></small></div><button id="more" aria-label="One round more"><svg viewBox="0 0 18 18"><path d="M3 9h12M9 3v12"/></svg></button></div><label><input type="checkbox" id="track" aria-label="Track this sit in History">Track</label></div>
  <div class="row" id="editRow" hidden><button class="btn" id="saveBtn">Save as preset</button><button class="btn main" id="doneBtn">Done</button></div>
  <div class="row" id="runRow" hidden><button class="btn" id="pauseBtn">Pause</button><button class="btn main" id="finBtn">Finish</button></div>
 </div>
