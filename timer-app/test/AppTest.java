@@ -100,10 +100,12 @@ public class AppTest{
   a.onActivityResult(3,-1,new Intent().setData(u));shadowOf(((android.os.Handler)get(a,"files")).getLooper()).idle();idle();got[0]=null;Store.backup(c);System.out.println("backup "+b.backupState());assertTrue(new JSONObject(b.backupState()).getBoolean("docsOk"));Store.backup(c);assertTrue(new JSONObject(b.backupState()).getBoolean("docsOk"));assertEquals("Google Drive",new JSONObject(b.backupState()).getString("ownName"));
   a.onBackPressed();b.awake(true);idle();assertTrue((a.getWindow().getAttributes().flags&128)!=0);b.preview("om",0);b.preview("heart",5);for(int i=0;i<60&&get(a,"preview")==null;i++)Thread.sleep(50);assertNotNull(get(a,"preview"));b.preview("om",0);b.preview("",0);Thread.sleep(700);b.preview("",0);Thread.sleep(200);assertNull(get(a,"preview"));b.preview("../x",0);idle();ac.pause().stop().destroy();}
  int ring=0;
- void whole(int slowMs,double from,double to)throws Exception{whole(slowMs,from,to,"om","heart",154.0);}
- void whole(int slowMs,double from,double to,String one,String two,double ends)throws Exception{
-  final ByteArrayOutputStream heard=new ByteArrayOutputStream();ShadowAudioTrack.OnAudioDataWrittenListener l=(t,d,f)->{synchronized(heard){heard.write(d,0,d.length);}};ShadowAudioTrack.addAudioDataListener(l);
-  assertTrue(Player.begin(c,SPEC.replace("\"rounds\":0","\"rounds\":2").replace("\"bell\":\"om\",\"next\":\"heart\"","\"bell\":\""+one+"\",\"next\":\""+two+"\"").replace("\"wait\":3","\"wait\":3,\"ring\":"+ring).replace("1000",""+(System.currentTimeMillis()-slowMs))));ServiceController<Player> s=svc();s.startCommand(0,1);long t0=System.currentTimeMillis();while(!Player.state().isEmpty()&&System.currentTimeMillis()-t0<20000){Thread.sleep(50);idle();}
+ static double lead(long lateMs){return Math.min(3,3.6-Math.min(2,lateMs/1000.));}
+ void whole(int slowMs)throws Exception{whole(slowMs,"om","heart",154.0);}
+ void whole(int slowMs,String one,String two,double ends)throws Exception{
+  final long[] wrote={0,0};    // when the first sound was written, and the first after the 0.6 s that go out before the lead-in is shortened
+  final ByteArrayOutputStream heard=new ByteArrayOutputStream();ShadowAudioTrack.OnAudioDataWrittenListener l=(t,d,f)->{synchronized(heard){long now=System.currentTimeMillis();if(wrote[0]==0)wrote[0]=now;if(wrote[1]==0&&heard.size()>=57600)wrote[1]=now;heard.write(d,0,d.length);}};ShadowAudioTrack.addAudioDataListener(l);
+  long tap=System.currentTimeMillis()-slowMs;assertTrue(Player.begin(c,SPEC.replace("\"rounds\":0","\"rounds\":2").replace("\"bell\":\"om\",\"next\":\"heart\"","\"bell\":\""+one+"\",\"next\":\""+two+"\"").replace("\"wait\":3","\"wait\":3,\"ring\":"+ring).replace("1000",""+tap)));ServiceController<Player> s=svc();s.startCommand(0,1);long t0=System.currentTimeMillis();while(!Player.state().isEmpty()&&System.currentTimeMillis()-t0<20000){Thread.sleep(50);idle();}
   assertEquals("",Player.state());JSONObject o=new JSONArray(Store.done(c)).getJSONObject(0);byte[] b=heard.toByteArray();short[][] bells={Score.shorten(Player.bell(c,one),ring),Score.shorten(Player.bell(c,two),ring)};StringBuilder x=new StringBuilder();java.util.List<Integer> at=new ArrayList<>();
   // exact strike: the first place where the bell minus the 31-high tone fits
   int n=b.length/4;short[] y=new short[n];for(int i=0;i<n;i++)y[i]=(short)(b[4*i]&255|b[4*i+1]<<8);
@@ -111,12 +113,14 @@ public class AppTest{
   System.out.println("started "+slowMs+" ms late: bells "+x+"at "+at.get(0)/24000.+" s of sound, gaps "+(at.get(1)-at.get(0))/24000.+" "+(at.get(2)-at.get(1))/24000.+", ended at "+o.getDouble("pos"));
   // both sides, every sample of the whole sit: the bell of that round plus the quiet tone, give or take rounding
   int g0=at.get(0),wrong=0;for(int i=0;i<n;i++){int r=(i-g0)/1440000,o2=(i-g0)%1440000;short[] z=bells[r==1?1:0];for(int h=0;h<2;h++){int v=(short)(b[4*i+2*h]&255|b[4*i+2*h+1]<<8),w=i>=g0&&r<3&&2*o2<z.length?z[2*o2+h]:0;if(Math.abs(v-w)>32)wrong++;}}System.out.println("started: "+one+"/"+two+", samples off "+wrong+" of "+2*n);assertEquals(0,wrong);
-  assertEquals("root om root ",x.toString());assertTrue(at.get(0)/24000.>=from&&at.get(0)/24000.<=to);assertEquals(60*24000,at.get(1)-at.get(0),1);assertEquals(ends,o.getDouble("pos"),.15);assertNotNull(shadowOf((Application)c).getNextStoppedService());s.destroy();Store.clearDone(c);}
+  assertEquals("root om root ",x.toString());
+  // The lead-in is shorter by as much as the sound was late, 2 s at most. How late depends on the machine too, so that is measured.
+  double first=at.get(0)/24000.,from=lead(wrote[1]-tap),to=lead(wrote[0]-tap);assertTrue(from+" <= "+first+" <= "+to,first>=from-.02&&first<=to+.02);assertEquals(60*24000,at.get(1)-at.get(0),1);assertEquals(ends,o.getDouble("pos"),.15);assertNotNull(shadowOf((Application)c).getNextStoppedService());s.destroy();Store.clearDone(c);}
  @Test public void removedBellIsNotSilent()throws Exception{assertArrayEquals(Player.bell(c,"om"),Player.bell(c,"om-still"));assertArrayEquals(Player.bell(c,"heart"),Player.bell(c,"heart-p"));assertArrayEquals(Player.bell(c,"high-om"),Player.bell(c,"high-om-stereo"));
   String was=SPEC;SPEC=SPEC.replace("\"bell\":\"om\"","\"bell\":\"root-c\"");try{double[] r=killed(10,0,598,12,false,"watch");assertEquals(.5,r[2],.1);}finally{SPEC=was;}}
  @Test public void everyBellPlays()throws Exception{String[] l=c.getAssets().list("bells");System.out.println("started: "+l.length+" bells in the app");short[][] b=new short[l.length][];for(int k=0;k<l.length;k++){b[k]=Player.bell(c,l[k].replace(".flac",""));assertTrue(l[k],b[k].length>2*24000*5&&b[k].length<2*24000*45);
    Score s=new Score(3,1,1,b[k],b[k]);short[] o=new short[9600];double diff=0;for(long at=0;at<s.end();at+=4800){s.fill(at,o,4800);for(int i=0;i<4800;i++)diff+=Math.abs(o[2*i]-o[2*i+1]);}assertTrue(l[k]+" is stereo",diff/s.end()>1);}}
- @Test public void shortBellsInASit()throws Exception{ring=5;whole(0,2.3,3,"om","heart",134.13);whole(1200,2.2,2.6,"dusk","tingsha",134.13);
+ @Test public void shortBellsInASit()throws Exception{ring=5;whole(0,"om","heart",134.13);whole(1200,"dusk","tingsha",134.13);
   String was=SPEC;SPEC=SPEC.replace("\"wait\":3","\"wait\":3,\"ring\":5");try{double[] r=killed(1,0,62,43,false,"watch");System.out.println("killed: short bell 42 s late rings after "+r[2]);assertEquals(.5,r[2],.1);}finally{SPEC=was;}}
  static double level(short[] s,int from,int to){double e=1;for(int i=2*from;i<2*to;i++)e+=(double)s[i]*s[i];return 10*Math.log10(e/(to-from));}
  @Test public void shortBellsFadeOut()throws Exception{for(String f:c.getAssets().list("bells")){String n=f.replace(".flac","");short[] b=Player.bell(c,n);assertSame(b,Score.shorten(b,0));int before=0;
@@ -125,9 +129,9 @@ public class AppTest{
  @Test public void bellsUnpackExactly()throws Exception{File[] l=new File(System.getProperty("app.dir"),"bells").listFiles((d,n)->n.endsWith(".pcm"));assertTrue(l.length>=4);long t0=System.nanoTime();for(File f:l){String n=f.getName().replace(".pcm","");byte[] p=java.nio.file.Files.readAllBytes(f.toPath());short[] s=Player.bell(c,n);assertEquals(n,p.length/2,s.length);for(int i=0;i<s.length;i++){int k=i*2;if(s[i]!=(short)(p[k]&255|p[k+1]<<8))fail(n+" "+i);}}System.out.println("started: "+l.length+" bells unpack exactly");
   InputStream in=c.getAssets().open("bells/om.flac");byte[] z=new byte[in.available()];for(int g=0;g<z.length;)g+=in.read(z,g,z.length-g);for(int q=42;q<z.length;q+=997){byte[] y=z.clone();y[q]^=4;try{Flac.stereo(y);fail("damage at "+q+" unnoticed");}catch(IOException e){}}}
  @Test public void lateLongBellFits()throws Exception{String was=SPEC;SPEC=SPEC;try{double[] r=killed(1,0,62,27,false,"watch");System.out.println("killed: long bell 26 s late rings after "+r[2]);assertEquals(.5,r[2],.1);r=killed(1,0,62,43,false,"watch");System.out.println("killed: 42 s late waits for the next, after "+r[2]);assertEquals(18,r[2],.3);}finally{SPEC=was;}}
- @Test public void promptStart()throws Exception{whole(0,2.3,3);}
- @Test public void slowStart()throws Exception{whole(1200,2.2,2.6);}
- @Test public void verySlowStart()throws Exception{whole(4000,1.4,1.9);}
+ @Test public void promptStart()throws Exception{whole(0);}
+ @Test public void slowStart()throws Exception{whole(1200);}
+ @Test public void verySlowStart()throws Exception{whole(4000);}
  @Test public void countdownRunsFromTheTap()throws Exception{assertTrue(Player.begin(c,SPEC.replace("1000",""+(System.currentTimeMillis()-700))));double p=new JSONObject(Player.state()).getDouble("pos");assertTrue(""+p,p>=.7&&p<1);Player.end(c);svc().startCommand(0,1).destroy();Store.clearDone(c);}
  static Object get(Object o,String f)throws Exception{java.lang.reflect.Field x=o.getClass().getDeclaredField(f);x.setAccessible(true);return x.get(o);}
 }
